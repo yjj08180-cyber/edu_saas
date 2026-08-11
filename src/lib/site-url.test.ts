@@ -1,27 +1,14 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { getSiteOrigin } from "@/lib/site-url";
+import { describe, expect, it } from "vitest";
+import { getAuthRedirectOrigin } from "@/lib/site-url";
 
-describe("getSiteOrigin", () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it("uses the configured production origin first", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://teacher-note.example.com/");
-    vi.stubEnv("NEXT_PUBLIC_VERCEL_URL", "preview.vercel.app");
-
-    expect(getSiteOrigin("http://localhost:3000")).toBe("https://teacher-note.example.com");
+describe("getAuthRedirectOrigin", () => {
+  it("keeps the staged deployment origin", () => {
+    expect(getAuthRedirectOrigin("https://edu-saas-staged.vercel.app/"))
+      .toBe("https://edu-saas-staged.vercel.app");
   });
 
-  it("uses the Vercel deployment URL for previews", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_VERCEL_URL", "edu-saas-feature.vercel.app");
-
-    expect(getSiteOrigin("http://localhost:3000")).toBe("https://edu-saas-feature.vercel.app");
-  });
-
-  it("falls back to the browser origin locally", () => {
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_VERCEL_URL", "");
-
-    expect(getSiteOrigin("http://localhost:3000/")).toBe("http://localhost:3000");
+  it("keeps the local development origin", () => {
+    expect(getAuthRedirectOrigin("http://localhost:3000/"))
+      .toBe("http://localhost:3000");
   });
 });

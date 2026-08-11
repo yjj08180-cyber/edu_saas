@@ -100,6 +100,8 @@ Supabase Auth 설정에는 다음 Redirect URL을 등록한다.
 - Local: `http://localhost:3000/auth/confirm`
 - Local E2E: `http://localhost:3100/auth/confirm`
 
+Magic-link의 `emailRedirectTo`는 빌드 시 고정된 `NEXT_PUBLIC_SITE_URL`이 아니라 현재 브라우저 origin을 사용한다. 따라서 허용 목록에 포함된 Staged Production 고유 URL에서 로그인한 뒤 같은 후보 배포로 돌아와 세션을 검증할 수 있다.
+
 ## Preview 검증
 
 PR을 열거나 기능 브랜치에 push하면 Vercel이 Preview 배포를 만든다. 다음을 모두 통과해야 `main`에 병합한다.

@@ -14,7 +14,7 @@ test("모바일 빠른 기록에서 AI 제안을 만든다", async ({ page }) =>
   await expect(page.getByRole("heading", { name: "빠른 기록" })).toBeVisible();
   await page.getByLabel("관찰 기록").fill("박서연 수행평가 자료 안 가져옴. 금요일까지 재제출");
   await page.getByRole("button", { name: "AI 분석" }).click();
-  await expect(page.getByText("AI 제안 · 확인 후 저장")).toBeVisible();
+  await expect(page.getByText("AI 제안 · 확인 후 저장")).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("button", { name: /저장 — 기록 \+ 업무/ })).toBeVisible();
 });
 

@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { ArrowRight, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { hasSupabaseConfig } from "@/lib/env";
-import { getSiteOrigin } from "@/lib/site-url";
+import { getAuthRedirectOrigin } from "@/lib/site-url";
 import { createClient } from "@/lib/supabase/client";
 
 export function LoginForm() {
@@ -18,7 +18,7 @@ export function LoginForm() {
     if (!/^\S+@\S+\.\S+$/.test(email)) return setMessage("이메일 주소를 확인하세요.");
     startTransition(async () => {
       const supabase = createClient();
-      const origin = getSiteOrigin(window.location.origin);
+      const origin = getAuthRedirectOrigin(window.location.origin);
       const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo: `${origin}/auth/confirm` } });
       setMessage(error ? error.message : "로그인 링크를 보냈습니다. 이메일을 확인하세요.");
     });
