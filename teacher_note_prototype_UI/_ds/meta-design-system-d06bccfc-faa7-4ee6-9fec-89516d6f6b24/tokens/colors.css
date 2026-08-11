@@ -1,0 +1,59 @@
+/* ============================================================
+   Meta Design System — Colors
+   ============================================================ */
+
+:root {
+  /* ---- Brand & Accent ---- */
+  --color-primary: #0064e0;        /* Cobalt — buy-now CTA only */
+  --color-primary-deep: #0457cb;   /* Pressed cobalt / active link */
+  --color-primary-soft: #0091ff;   /* Translucent info-callout tint base */
+  --color-on-primary: #ffffff;
+  --color-ink-button: #000000;     /* Marketing primary CTA fill */
+  --color-on-ink-button: #ffffff;
+  --color-fb-blue: #1876f2;        /* Selected form-control state */
+  --color-meta-link: #385898;      /* Legacy nav / footer links */
+  --color-oculus-purple: #a121ce;  /* Quest / VR category accent */
+
+  /* ---- Surface ---- */
+  --color-canvas: #ffffff;         /* Page + primary card surface */
+  --color-surface-soft: #f1f4f7;   /* Thumbnails, search pill, warranty */
+  --color-hairline: #ced0d4;       /* 1px input border */
+  --color-hairline-soft: #dee3e9;  /* Quiet card / section divider */
+
+  /* ---- Text ---- */
+  --color-ink-deep: #0a1317;       /* Primary headline + body */
+  --color-ink: #1c1e21;            /* Standard body */
+  --color-charcoal: #444950;       /* Tertiary body, form labels */
+  --color-slate: #4b4c4f;          /* Section-header copy */
+  --color-steel: #5d6c7b;          /* Caption / footer links */
+  --color-stone: #8595a4;          /* Disabled / de-emphasized labels */
+  --color-disabled-text: #bcc0c4;  /* Disabled button fill */
+
+  /* ---- Semantic ---- */
+  --color-success: #31a24c;
+  --color-success-bg: #24e400;
+  --color-attention: #f2a918;
+  --color-warning: #f7b928;        /* Promo banners / limited-time tags */
+  --color-warning-bg: #ffe200;
+  --color-critical: #e41e3f;
+  --color-critical-strong: #f0284a;/* Input error border */
+
+  /* ---- Functional alpha overlays ---- */
+  --overlay-ink-12: rgba(10, 19, 23, 0.12); /* Ghost border / radio rest */
+  --overlay-ink-soft: rgba(20, 22, 26, 0.3);
+  --overlay-white-10: rgba(255, 255, 255, 0.1);
+  --color-radio-selected: #0143b5; /* Deep cobalt — selected radio/SKU */
+
+  /* ---- Semantic aliases ---- */
+  --text-primary: var(--color-ink-deep);
+  --text-body: var(--color-ink);
+  --text-muted: var(--color-steel);
+  --text-disabled: var(--color-stone);
+  --surface-page: var(--color-canvas);
+  --surface-card: var(--color-canvas);
+  --surface-sunken: var(--color-surface-soft);
+  --border-default: var(--color-hairline-soft);
+  --border-strong: var(--color-hairline);
+  --cta-marketing: var(--color-ink-button);
+  --cta-commerce: var(--color-primary);
+}

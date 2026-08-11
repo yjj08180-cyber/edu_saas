@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #ffffff;
+  --color-soft: #f5f7f9;
+  --color-soft-blue: #eef4ff;
+  --color-ink: #1c2733;
+  --color-deep: #101820;
+  --color-steel: #607080;
+  --color-stone: #8b98a5;
+  --color-line: #e3e8ed;
+  --color-primary: #1769e0;
+  --color-primary-deep: #0b4fb8;
+  --color-critical: #d92d48;
+  --color-success: #238636;
+  --color-attention: #b77900;
+  --color-purple: #6f42c1;
+}
+
+:root {
+  color-scheme: light;
+  --sidebar-width: 236px;
+}
+
+* { box-sizing: border-box; }
+
+html { background: var(--color-canvas); }
+
+body {
+  margin: 0;
+  color: var(--color-ink);
+  background: var(--color-canvas);
+  font-family: var(--font-geist), "Pretendard Variable", Pretendard, -apple-system,
+    BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-primary) 32%, transparent);
+  outline-offset: 2px;
+}
+
+::selection { background: #dbeafe; }
+
+.app-page {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 40px 44px 120px;
+}
+
+.surface-card {
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: #fff;
+}
+
+.page-title {
+  margin: 6px 0 0;
+  color: var(--color-deep);
+  font-size: clamp(2rem, 3vw, 2.7rem);
+  line-height: 1.08;
+  font-weight: 750;
+  letter-spacing: -0.045em;
+}
+
+.eyebrow {
+  color: var(--color-steel);
+  font-size: 0.75rem;
+  font-weight: 720;
+  letter-spacing: 0.02em;
+}
+
+.muted { color: var(--color-steel); }
+
+.scrollbar-thin { scrollbar-width: thin; scrollbar-color: #cbd5df transparent; }
+
+@media (max-width: 860px) {
+  :root { --sidebar-width: 0px; }
+  .app-page { padding: 24px 18px 104px; }
+  .page-title { font-size: 2rem; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+}

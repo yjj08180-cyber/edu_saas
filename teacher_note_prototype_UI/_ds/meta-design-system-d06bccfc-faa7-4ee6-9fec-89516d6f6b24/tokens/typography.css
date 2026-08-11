@@ -1,0 +1,97 @@
+/* ============================================================
+   Meta Design System — Typography
+   Family: Optimistic VF (substituted by Montserrat).
+   Headings carry ss01 + ss02 stylistic sets together.
+   ============================================================ */
+
+:root {
+  --font-display: 'Montserrat', 'Optimistic VF', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-body: 'Montserrat', 'Optimistic VF', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  --font-feature-headings: "ss01" 1, "ss02" 1;
+
+  /* ---- Weights ---- */
+  --weight-light: 300;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ---- Type scale: size / line-height ---- */
+  --type-hero-display-size: 64px;   --type-hero-display-lh: 1.16;
+  --type-display-lg-size: 48px;     --type-display-lg-lh: 1.17;
+  --type-heading-lg-size: 36px;     --type-heading-lg-lh: 1.28;
+  --type-heading-md-size: 28px;     --type-heading-md-lh: 1.21;
+  --type-heading-sm-size: 24px;     --type-heading-sm-lh: 1.25;
+  --type-subtitle-lg-size: 18px;    --type-subtitle-lg-lh: 1.44;
+  --type-subtitle-md-size: 18px;    --type-subtitle-md-lh: 1.44;
+  --type-body-md-size: 16px;        --type-body-md-lh: 1.50;
+  --type-body-sm-size: 14px;        --type-body-sm-lh: 1.43;
+  --type-caption-size: 12px;        --type-caption-lh: 1.33;
+
+  /* ---- Tracking ---- */
+  --tracking-body-md: -0.16px;
+  --tracking-body-sm: -0.14px;
+}
+
+/* ---- Role classes (use directly or as reference) ---- */
+.ds-hero-display {
+  font-family: var(--font-display); font-weight: var(--weight-medium);
+  font-size: var(--type-hero-display-size); line-height: var(--type-hero-display-lh);
+  font-feature-settings: var(--font-feature-headings); letter-spacing: 0;
+}
+.ds-display-lg {
+  font-family: var(--font-display); font-weight: var(--weight-medium);
+  font-size: var(--type-display-lg-size); line-height: var(--type-display-lg-lh);
+  font-feature-settings: var(--font-feature-headings);
+}
+.ds-heading-lg {
+  font-family: var(--font-display); font-weight: var(--weight-medium);
+  font-size: var(--type-heading-lg-size); line-height: var(--type-heading-lg-lh);
+  font-feature-settings: var(--font-feature-headings);
+}
+.ds-heading-md {
+  font-family: var(--font-display); font-weight: var(--weight-light);
+  font-size: var(--type-heading-md-size); line-height: var(--type-heading-md-lh);
+  font-feature-settings: var(--font-feature-headings);
+}
+.ds-heading-sm {
+  font-family: var(--font-display); font-weight: var(--weight-medium);
+  font-size: var(--type-heading-sm-size); line-height: var(--type-heading-sm-lh);
+  font-feature-settings: var(--font-feature-headings);
+}
+.ds-subtitle-lg {
+  font-family: var(--font-body); font-weight: var(--weight-bold);
+  font-size: var(--type-subtitle-lg-size); line-height: var(--type-subtitle-lg-lh);
+}
+.ds-subtitle-md {
+  font-family: var(--font-body); font-weight: var(--weight-regular);
+  font-size: var(--type-subtitle-md-size); line-height: var(--type-subtitle-md-lh);
+}
+.ds-body-md {
+  font-family: var(--font-body); font-weight: var(--weight-regular);
+  font-size: var(--type-body-md-size); line-height: var(--type-body-md-lh);
+  letter-spacing: var(--tracking-body-md);
+}
+.ds-body-md-bold {
+  font-family: var(--font-body); font-weight: var(--weight-bold);
+  font-size: var(--type-body-md-size); line-height: var(--type-body-md-lh);
+  letter-spacing: var(--tracking-body-md);
+}
+.ds-body-sm {
+  font-family: var(--font-body); font-weight: var(--weight-regular);
+  font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh);
+  letter-spacing: var(--tracking-body-sm);
+}
+.ds-body-sm-bold {
+  font-family: var(--font-body); font-weight: var(--weight-bold);
+  font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh);
+  letter-spacing: var(--tracking-body-sm);
+}
+.ds-caption {
+  font-family: var(--font-body); font-weight: var(--weight-regular);
+  font-size: var(--type-caption-size); line-height: var(--type-caption-lh);
+}
+.ds-caption-bold {
+  font-family: var(--font-body); font-weight: var(--weight-bold);
+  font-size: var(--type-caption-size); line-height: var(--type-caption-lh);
+}

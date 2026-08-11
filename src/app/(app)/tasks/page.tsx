@@ -1,0 +1,5 @@
+import type { Metadata } from "next";
+import { TasksView } from "@/components/tasks/tasks-view";
+
+export const metadata: Metadata = { title: "업무" };
+export default function TasksPage() { return <TasksView />; }
