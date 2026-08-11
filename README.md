@@ -20,6 +20,8 @@ Supabase 환경변수가 없으면 샘플 데이터가 있는 데모 모드로 �
 4. OpenAI 사용 전 개인정보 처리 검토를 마친 뒤 `OPENAI_LIVE_DATA_ENABLED=true`를 설정합니다.
 5. Vercel 프로젝트의 Function region을 `icn1`로 확인합니다.
 
+Preview/Production DB 분리, `main`의 Staged Production 승격, 장애 롤백 절차는 [Vercel 배포·승격 운영 런북](docs/vercel-release.md)을 따릅니다.
+
 ## 검증
 
 ```bash
