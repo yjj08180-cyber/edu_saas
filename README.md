@@ -24,7 +24,7 @@ npm run test:e2e:supabase
 
 ## 운영 설정
 
-1. 담임수첩 전용 Supabase 프로젝트 `qirkswpktdrwtyqvgjzy` (`https://qirkswpktdrwtyqvgjzy.supabase.co`)를 사용합니다. `gwanje`와 `Compy_Consulting_SaaS`는 별도 서비스이므로 연결하지 않습니다.
+1. 담임수첩 전용 Supabase 프로젝트 `igojywrlvbxqgqckgqgz` (`https://igojywrlvbxqgqckgqgz.supabase.co`, Seoul `ap-northeast-2`)를 사용합니다. `gwanje`와 `Compy_Consulting_SaaS`는 별도 서비스이므로 연결하지 않습니다.
 2. 적용·검증 상태와 후속 migration 절차는 [Supabase 최초 적용 런북](docs/supabase-initial-rollout.md)을 따릅니다.
 3. `.env.example`의 Supabase 값을 설정하고 Magic Link Redirect URL에 `/auth/confirm`을 등록합니다.
 4. OpenAI 사용 전 개인정보 처리 검토를 마친 뒤 `OPENAI_LIVE_DATA_ENABLED=true`를 설정합니다.
@@ -32,7 +32,7 @@ npm run test:e2e:supabase
 
 Preview/Production DB 분리, `main`의 Staged Production 승격, 장애 롤백 절차는 [Vercel 배포·승격 운영 런북](docs/vercel-release.md)을 따릅니다.
 
-`202608100001_initial.sql`은 2026-08-11 원격에 적용되어 동결됐습니다. 앞으로는 변경마다 시간순 새 forward-only migration을 추가합니다.
+`202608100001_initial.sql`은 2026-08-12 현재 Seoul 원격에 적용되어 동결됐습니다. 앞으로는 변경마다 시간순 새 forward-only migration을 추가합니다.
 
 ## 검증
 

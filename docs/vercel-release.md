@@ -45,9 +45,9 @@ npx vercel@58.9.1 link --scope jaejuns-projects-c3b2a178 --project edu-saas --ye
 
 담임수첩용 Supabase Preview/Production 프로젝트를 서로 분리한다. 같은 서비스 계정의 기존 프로젝트라도 담임수첩 초기 스키마와 다른 기존 스키마나 migration history가 있으면 빈 최초 적용 대상으로 취급하지 않는다. Production 데이터를 Preview로 복제하거나 Preview 접속값을 Production에 등록하지 않는다.
 
-현재 담임수첩 `edu_saas`의 지정 Production Supabase 프로젝트는 Tokyo 리전의 `qirkswpktdrwtyqvgjzy`다. 초기 스키마는 2026-08-11 적용되어 동결됐다. `gwanje`와 `Compy_Consulting_SaaS`는 별도 서비스이므로 이 저장소의 배포 대상 또는 Preview/Production 후보로 사용하지 않는다.
+현재 담임수첩 `edu_saas`의 지정 Production Supabase 프로젝트는 Seoul 리전의 `igojywrlvbxqgqckgqgz`다. 초기 스키마는 2026-08-12 적용되어 동결됐다. 기존 Tokyo 프로젝트 `qirkswpktdrwtyqvgjzy`는 rollback 관찰용으로만 보존한다. `gwanje`와 `Compy_Consulting_SaaS`는 별도 서비스이므로 이 저장소의 배포 대상 또는 Preview/Production 후보로 사용하지 않는다.
 
-2026-08-11 Vercel Production에 `SUPABASE_PROJECT_REF`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 설정했다. Preview에는 Production DB 값을 등록하지 않았다. 환경변수 저장 직후 표시된 재배포 대상은 DB 연동 변경 전 `Initial commit`이므로 실행하지 않았으며, 현재 코드를 커밋·푸시한 뒤 새 Staged Production을 빌드해야 한다.
+2026-08-12 Vercel Production의 `SUPABASE_PROJECT_REF`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 Seoul 프로젝트 값으로 교체했다. Preview에는 Production DB 값을 등록하지 않았다. 커밋 `4e180da`로 Staged Production `3PDypyw9rTvdnCdWujcufBejsAbB`를 새로 빌드했고, `https://edu-saas-118hh8xoy-jaejuns-projects-c3b2a178.vercel.app`에서 실계정 가입·매직링크 로그인·세션 유지·설정 화면 접근을 확인했다. 이 후보는 아직 Production 도메인으로 승격하지 않았다.
 
 | 변수 | Preview | Production |
 | --- | --- | --- |
