@@ -8,8 +8,9 @@ import { useAppData } from "@/components/providers/app-data-provider";
 import { SuggestionEditor } from "@/components/records/record-composer";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ImportanceMark } from "@/components/ui/importance-mark";
 import { Modal } from "@/components/ui/modal";
-import { daysFromToday, formatKoreanDateTime, formatKoreanFullDate, todaySeoul, waitingDays } from "@/lib/domain/date";
+import { addCalendarDays, daysFromToday, formatKoreanDateTime, formatKoreanFullDate, nowSeoulIso, todaySeoul, waitingDays } from "@/lib/domain/date";
 import type { AiSuggestion, RecordEntry, TaskItem } from "@/lib/domain/types";
 
 export function TodayDashboard() {
@@ -29,7 +30,7 @@ export function TodayDashboard() {
     startTransition(async () => {
       const result = await transitionTask(task.id, "완료");
       if (!result.ok) return setActionMessage(result.error ?? "업무 상태를 저장하지 못했습니다.");
-      app.updateTaskStatus(task.id, "완료");
+      app.upsertTask(result.data ?? { ...task, status: "완료", statusChangedAt: nowSeoulIso() });
       setActionMessage("");
     });
   };
@@ -38,7 +39,10 @@ export function TodayDashboard() {
     startTransition(async () => {
       const result = await postponeTask(task.id);
       if (!result.ok) return setActionMessage(result.error ?? "업무를 연기하지 못했습니다.");
-      app.postponeTask(task.id);
+      app.upsertTask(result.data ?? {
+        ...task,
+        dueDate: task.dueDate ? addCalendarDays(task.dueDate, 1) : undefined,
+      });
       setActionMessage("");
     });
   };
@@ -55,7 +59,7 @@ export function TodayDashboard() {
         <DashboardCard title="오늘 마감 · 지연" count={`${dueTasks.length}건`} icon={<CalendarClock size={17} />}>
           {dueTasks.length ? dueTasks.map((task) => (
             <div key={task.id} className="flex items-center gap-3 border-t border-line py-4 first:border-t-0">
-              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${task.importance === "높음" ? "bg-critical" : task.importance === "보통" ? "bg-amber-500" : "bg-stone"}`} />
+              <ImportanceMark importance={task.importance} />
               <div className="min-w-0 flex-1"><div className="truncate text-sm font-bold text-deep">{task.title}</div><div className="mt-1 text-xs text-steel">{taskNames(task, app.students, app.displayName)} · <span className={task.dueDate && daysFromToday(task.dueDate) < 0 ? "font-bold text-critical" : "font-semibold text-deep"}>{task.dueDate && daysFromToday(task.dueDate) < 0 ? `${Math.abs(daysFromToday(task.dueDate))}일 지연` : "오늘 마감"}</span></div></div>
               <div className="flex shrink-0 gap-1.5"><Button size="sm" onClick={() => complete(task)}><Check size={13} />완료</Button><Button size="sm" variant="secondary" onClick={() => postpone(task)}>+1일</Button></div>
             </div>
@@ -65,7 +69,7 @@ export function TodayDashboard() {
         <DashboardCard title="확인 필요한 AI 기록" count={`${reviewRecords.length}건`} icon={<Sparkles size={17} className="text-purple" />}>
           {reviewRecords.length ? reviewRecords.map((record) => (
             <div key={record.id} className="border-t border-line py-4 first:border-t-0">
-              <div className="flex items-center gap-2"><Badge tone={record.reviewStatus === "AI 실패" ? "critical" : "purple"}>{record.reviewStatus}</Badge><span className="text-[11px] text-stone">{formatKoreanDateTime(record.createdAt)}</span></div>
+              <div className="flex items-center gap-2"><Badge tone={record.reviewStatus === "AI 실패" ? "critical" : "purple"}>{record.reviewStatus}</Badge><span className="text-[11px] text-steel">{formatKoreanDateTime(record.createdAt)}</span></div>
               <div className="mt-2 text-sm leading-6 text-ink">{record.summary}</div>
               <div className="mt-3 flex flex-wrap items-center gap-2"><Badge>{record.category}</Badge><span className="text-xs font-semibold text-steel">{record.studentIds.map((id) => { const student = app.students.find((item) => item.id === id); return student ? app.displayName(student) : "학생 미지정"; }).join(", ") || "학생 미지정"}</span><Button size="sm" variant="secondary" onClick={() => setReviewingId(record.id)}>수정·확인</Button></div>
             </div>
@@ -80,12 +84,12 @@ export function TodayDashboard() {
 
         <DashboardCard title="최근 기록 5건" count="" icon={<Clock3 size={17} />}>
           {app.records.slice(0, 5).map((record) => (
-            <div key={record.id} className="flex items-center gap-3 border-t border-line py-3.5 first:border-t-0"><span className="w-20 shrink-0 text-[11px] text-stone">{formatKoreanDateTime(record.createdAt)}</span><Badge>{record.category}</Badge><span className="min-w-0 flex-1 truncate text-sm text-ink">{record.summary}</span></div>
+            <div key={record.id} className="flex items-center gap-3 border-t border-line py-3.5 first:border-t-0"><span className="w-20 shrink-0 text-[11px] text-steel">{formatKoreanDateTime(record.createdAt)}</span><Badge>{record.category}</Badge><span className="min-w-0 flex-1 truncate text-sm text-ink">{record.summary}</span></div>
           ))}
           <Link href="/students" className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary-deep">학생별 기록 보기 <ArrowRight size={13} /></Link>
         </DashboardCard>
       </div>
-      {actionMessage && <div role="status" className="mt-4 text-xs font-semibold text-critical">{actionMessage}</div>}
+      {actionMessage && <div role="alert" className="mt-4 text-xs font-semibold text-critical">{actionMessage}</div>}
       <Modal open={Boolean(reviewingId)} onOpenChange={(open) => !open && setReviewingId(null)} title="AI 제안 수정·확인" description="원문은 보존되며 아래 제안만 수정해 확정합니다.">
         {reviewingId && <AiReviewForm record={app.records.find((record) => record.id === reviewingId)!} onSaved={() => setReviewingId(null)} />}
       </Modal>
@@ -111,43 +115,22 @@ function AiReviewForm({ record, onSaved }: { record: RecordEntry; onSaved: () =>
   const save = () => {
     if (!suggestion.studentIds.length) return setMessage("학생을 1명 이상 선택하세요.");
     startTransition(async () => {
-      if (!app.workspace.demo) {
-        const result = await confirmSuggestion({
-          recordId: record.id,
-          rawText: record.rawText,
-          summary: suggestion.summary,
-          studentIds: suggestion.studentIds,
-          category: suggestion.category,
-          tags: suggestion.tags,
-          task: suggestion.task,
-        });
-        if (!result.ok) return setMessage(result.error ?? "확정 저장에 실패했습니다.");
-      }
-      app.updateRecord(record.id, {
+      const result = await confirmSuggestion({
+        recordId: record.id,
+        rawText: record.rawText,
+        summary: suggestion.summary,
         studentIds: suggestion.studentIds,
         category: suggestion.category,
-        summary: suggestion.summary,
         tags: suggestion.tags,
-        reviewStatus: "확정",
-        suggestion,
+        task: suggestion.task,
       });
-      if (suggestion.task.needed && !record.taskId) {
-        app.addTask({
-          title: suggestion.task.title,
-          scope: "학생",
-          studentIds: suggestion.studentIds,
-          category: suggestion.category,
-          dueDate: suggestion.task.dueDate,
-          status: "할 일",
-          importance: suggestion.task.importance,
-          sourceRecordId: record.id,
-        });
-      }
+      if (!result.ok || !result.data) return setMessage(result.error ?? "확정 저장에 실패했습니다.");
+      app.applyRecordMutation(result.data);
       onSaved();
     });
   };
 
-  return <div><div className="mb-4 rounded-xl bg-soft px-4 py-3 text-xs leading-5 text-steel"><span className="font-bold text-deep">원문</span><br />{record.rawText}</div><SuggestionEditor suggestion={suggestion} students={app.students} displayName={app.displayName} onChange={setSuggestion} onConfirm={save} onRedo={onSaved} pending={pending} />{message && <div role="status" className="mt-3 text-xs font-semibold text-critical">{message}</div>}</div>;
+  return <div><div className="mb-4 rounded-xl bg-soft px-4 py-3 text-xs leading-5 text-steel"><span className="font-bold text-deep">원문</span><br />{record.rawText}</div><SuggestionEditor suggestion={suggestion} students={app.students} displayName={app.displayName} onChange={setSuggestion} onConfirm={save} onRedo={onSaved} pending={pending} />{message && <div role="alert" className="mt-3 text-xs font-semibold text-critical">{message}</div>}</div>;
 }
 
 function DashboardCard({ title, count, icon, children }: { title: string; count: string; icon: React.ReactNode; children: React.ReactNode }) {

@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
     return [
       { source: "/(.*)", headers: securityHeaders },
       {
-        source: "/(today|students|tasks|settings|m|login|auth)(.*)",
+        source: "/(today|students|tasks|student-records|settings|m|login|auth)(.*)",
         headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }],
       },
     ];

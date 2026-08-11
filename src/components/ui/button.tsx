@@ -2,7 +2,7 @@ import { clsx } from "clsx";
 import type { ButtonHTMLAttributes } from "react";
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
+  variant?: "primary" | "secondary" | "ghost" | "danger" | "buy";
   size?: "sm" | "md" | "lg";
 }
 
@@ -19,6 +19,7 @@ export function Button({ className, variant = "primary", size = "md", type = "bu
         variant === "secondary" && "border border-line bg-white text-deep hover:bg-soft",
         variant === "ghost" && "bg-soft text-deep hover:bg-line",
         variant === "danger" && "bg-critical text-white hover:brightness-90",
+        variant === "buy" && "bg-primary text-white hover:bg-primary-deep",
         className,
       )}
       {...props}

@@ -35,6 +35,7 @@ export type RecordReviewStatus = (typeof RECORD_REVIEW_STATUSES)[number];
 
 export interface WorkspaceSummary {
   id: string;
+  activeClassId?: string;
   teacherName: string;
   email: string;
   academicYear: number;
@@ -45,6 +46,7 @@ export interface WorkspaceSummary {
 
 export interface Student {
   id: string;
+  enrollmentId: string;
   number: number;
   name: string;
   grade: number;
@@ -61,6 +63,7 @@ export interface StudentChecklistItem {
 
 export interface RecordEntry {
   id: string;
+  classId: string;
   studentIds: string[];
   category: RecordCategory;
   rawText: string;
@@ -76,6 +79,7 @@ export interface RecordEntry {
 
 export interface TaskItem {
   id: string;
+  classId?: string;
   title: string;
   scope: TaskScope;
   studentIds: string[];
@@ -111,6 +115,25 @@ export interface AiSuggestion {
   };
   confidence: number;
   provider: "openai" | "rules";
+}
+
+export interface RecordMutation {
+  record: RecordEntry;
+  task?: TaskItem;
+}
+
+export interface QuickAnalysisResult {
+  record: RecordEntry;
+  suggestion?: AiSuggestion;
+}
+
+export interface RosterCommitResult {
+  imported: number;
+  classId: string;
+  academicYear: number;
+  grade: number;
+  className: string;
+  students: Student[];
 }
 
 export interface RosterRow {

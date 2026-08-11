@@ -1,116 +1,86 @@
 "use client";
 
 import { createContext, useContext, useMemo, useState } from "react";
-import { addCalendarDays, nowSeoulIso } from "@/lib/domain/date";
 import type {
-  AiSuggestion,
   AppData,
-  RecordCategory,
   RecordEntry,
-  RecordSource,
-  RosterRow,
+  RecordMutation,
+  RosterCommitResult,
   Student,
   TaskItem,
-  TaskStatus,
 } from "@/lib/domain/types";
-
-interface AddRecordInput {
-  rawText: string;
-  summary: string;
-  studentIds: string[];
-  category: RecordCategory;
-  source: RecordSource;
-  tags: string[];
-  occurredAt?: string;
-  reviewStatus?: RecordEntry["reviewStatus"];
-  suggestion?: AiSuggestion;
-}
 
 interface AppDataContextValue extends AppData {
   displayName: (student: Student) => string;
   setPseudonymMode: (value: boolean) => void;
-  addStudent: (name: string, number: number) => void;
-  importRoster: (rows: RosterRow[]) => void;
-  addRecord: (input: AddRecordInput) => RecordEntry;
-  updateRecord: (recordId: string, patch: Partial<RecordEntry>) => void;
-  updateRecordReview: (recordId: string, status: RecordEntry["reviewStatus"]) => void;
-  addTask: (task: Omit<TaskItem, "id" | "createdAt" | "statusChangedAt">) => TaskItem;
-  updateTaskStatus: (taskId: string, status: TaskStatus) => void;
-  postponeTask: (taskId: string) => void;
-  toggleChecklist: (taskId: string, studentId: string) => void;
+  mergeRoster: (result: RosterCommitResult) => void;
+  upsertRecord: (record: RecordEntry) => void;
+  upsertTask: (task: TaskItem) => void;
+  applyRecordMutation: (mutation: RecordMutation) => void;
 }
 
 const AppDataContext = createContext<AppDataContextValue | null>(null);
+
+function upsertById<T extends { id: string }>(items: T[], item: T, prepend = false): T[] {
+  const exists = items.some((current) => current.id === item.id);
+  if (exists) return items.map((current) => current.id === item.id ? item : current);
+  return prepend ? [item, ...items] : [...items, item];
+}
 
 export function AppDataProvider({ initialData, children }: { initialData: AppData; children: React.ReactNode }) {
   const [data, setData] = useState(initialData);
 
   const value = useMemo<AppDataContextValue>(() => ({
     ...data,
-    displayName: (student) => data.pseudonymMode ? `학생${String(student.number).padStart(2, "0")}` : student.name,
-    setPseudonymMode: (pseudonymMode) => setData((current) => ({ ...current, pseudonymMode })),
-    addStudent: (name, number) => setData((current) => ({
-      ...current,
-      students: [...current.students, {
-        id: crypto.randomUUID(), number, name, grade: current.workspace.grade,
-        className: current.workspace.className, tags: [], active: true,
-      }].sort((a, b) => a.number - b.number),
-    })),
-    importRoster: (rows) => setData((current) => ({
-      ...current,
-      students: rows.filter((row) => !row.excluded && !row.conflict).map((row) => ({
-        id: crypto.randomUUID(), number: row.number, name: row.name, grade: row.grade,
-        className: row.className, tags: [], active: true,
-      })).sort((a, b) => a.number - b.number),
-    })),
-    addRecord: (input) => {
-      const record: RecordEntry = {
-        id: input.suggestion?.recordId ?? crypto.randomUUID(),
-        studentIds: input.studentIds,
-        category: input.category,
-        rawText: input.rawText,
-        summary: input.summary,
-        occurredAt: input.occurredAt ?? nowSeoulIso(),
-        createdAt: nowSeoulIso(),
-        reviewStatus: input.reviewStatus ?? "확정",
-        source: input.source,
-        tags: input.tags,
-      };
-      setData((current) => ({ ...current, records: [record, ...current.records] }));
-      return record;
+    displayName: (student) => data.pseudonymMode
+      ? `학생${String(student.number).padStart(2, "0")}`
+      : student.name,
+    setPseudonymMode: (pseudonymMode) => {
+      setData((current) => ({ ...current, pseudonymMode }));
     },
-    updateRecord: (recordId, patch) => setData((current) => ({
-      ...current,
-      records: current.records.map((record) => record.id === recordId ? { ...record, ...patch } : record),
-    })),
-    updateRecordReview: (recordId, reviewStatus) => setData((current) => ({
-      ...current,
-      records: current.records.map((record) => record.id === recordId ? { ...record, reviewStatus } : record),
-    })),
-    addTask: (task) => {
-      const created: TaskItem = { ...task, id: crypto.randomUUID(), createdAt: nowSeoulIso(), statusChangedAt: nowSeoulIso() };
-      setData((current) => ({ ...current, tasks: [...current.tasks, created] }));
-      return created;
+    mergeRoster: (result) => {
+      setData((current) => {
+        const sameClass = current.workspace.activeClassId === result.classId;
+        const students = sameClass
+          ? result.students.reduce(
+            (items, student) => upsertById(items, student),
+            current.students,
+          ).toSorted((a, b) => a.number - b.number)
+          : result.students.toSorted((a, b) => a.number - b.number);
+        return {
+          ...current,
+          workspace: {
+            ...current.workspace,
+            activeClassId: result.classId,
+            academicYear: result.academicYear,
+            grade: result.grade,
+            className: result.className,
+          },
+          students,
+          records: sameClass ? current.records : [],
+          tasks: sameClass ? current.tasks : current.tasks.filter((task) => task.scope === "부서"),
+        };
+      });
     },
-    updateTaskStatus: (taskId, status) => setData((current) => ({
-      ...current,
-      tasks: current.tasks.map((task) => task.id === taskId ? { ...task, status, statusChangedAt: nowSeoulIso() } : task),
-    })),
-    postponeTask: (taskId) => setData((current) => ({
-      ...current,
-      tasks: current.tasks.map((task) => task.id === taskId && task.dueDate
-        ? { ...task, dueDate: addCalendarDays(task.dueDate, 1) }
-        : task),
-    })),
-    toggleChecklist: (taskId, studentId) => setData((current) => ({
-      ...current,
-      tasks: current.tasks.map((task) => task.id === taskId ? {
-        ...task,
-        checklist: task.checklist?.map((item) => item.studentId === studentId
-          ? { ...item, done: !item.done, completedAt: !item.done ? nowSeoulIso() : undefined }
-          : item),
-      } : task),
-    })),
+    upsertRecord: (record) => {
+      setData((current) => ({
+        ...current,
+        records: upsertById(current.records, record, true),
+      }));
+    },
+    upsertTask: (task) => {
+      setData((current) => ({
+        ...current,
+        tasks: upsertById(current.tasks, task),
+      }));
+    },
+    applyRecordMutation: (mutation) => {
+      setData((current) => ({
+        ...current,
+        records: upsertById(current.records, mutation.record, true),
+        tasks: mutation.task ? upsertById(current.tasks, mutation.task) : current.tasks,
+      }));
+    },
   }), [data]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;

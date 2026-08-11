@@ -15,6 +15,11 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:e2e:supabase": "node scripts/test-local-supabase-e2e.mjs",
+    "supabase:start": "npx --yes supabase@2.113.0 start --exclude imgproxy,storage-api,realtime,edge-runtime,logflare,vector,supavisor",
+    "supabase:reset": "npx --yes supabase@2.113.0 db reset --local",
+    "supabase:test": "npx --yes supabase@2.113.0 test db",
+    "supabase:types": "npx --yes supabase@2.113.0 gen types typescript --local > src/lib/supabase/database.types.ts",
     "verify:deployment-env": "node scripts/verify-deployment-env.mjs",
     "verify:db-isolation": "node scripts/verify-db-isolation.mjs"
   },

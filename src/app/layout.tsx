@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Geist } from "next/font/google";
+import { Montserrat } from "next/font/google";
 import "./globals.css";
 import { PwaRegistrar } from "@/components/pwa-registrar";
 
-const geist = Geist({ subsets: ["latin"], variable: "--font-geist", display: "swap" });
+const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "담임수첩", template: "%s · 담임수첩" },
@@ -20,7 +20,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="ko" className={geist.variable}>
+    <html lang="ko" className={montserrat.variable} suppressHydrationWarning>
       <body>
         {children}
         <PwaRegistrar />

@@ -43,7 +43,11 @@ npx vercel@58.9.1 link --scope jaejuns-projects-c3b2a178 --project edu-saas --ye
 
 ## DB와 환경변수 분리
 
-Supabase 프로젝트를 서울 `ap-northeast-2`에 두 개 생성한다. Production 데이터를 Preview로 복제하거나 Preview 접속값을 Production에 등록하지 않는다.
+담임수첩용 Supabase Preview/Production 프로젝트를 서로 분리한다. 같은 서비스 계정의 기존 프로젝트라도 담임수첩 초기 스키마와 다른 기존 스키마나 migration history가 있으면 빈 최초 적용 대상으로 취급하지 않는다. Production 데이터를 Preview로 복제하거나 Preview 접속값을 Production에 등록하지 않는다.
+
+현재 담임수첩 `edu_saas`의 지정 Production Supabase 프로젝트는 Tokyo 리전의 `qirkswpktdrwtyqvgjzy`다. 초기 스키마는 2026-08-11 적용되어 동결됐다. `gwanje`와 `Compy_Consulting_SaaS`는 별도 서비스이므로 이 저장소의 배포 대상 또는 Preview/Production 후보로 사용하지 않는다.
+
+2026-08-11 Vercel Production에 `SUPABASE_PROJECT_REF`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 설정했다. Preview에는 Production DB 값을 등록하지 않았다. 환경변수 저장 직후 표시된 재배포 대상은 DB 연동 변경 전 `Initial commit`이므로 실행하지 않았으며, 현재 코드를 커밋·푸시한 뒤 새 Staged Production을 빌드해야 한다.
 
 | 변수 | Preview | Production |
 | --- | --- | --- |
@@ -73,7 +77,9 @@ Vercel 빌드에서는 `scripts/verify-deployment-env.mjs`가 다음 조건을 �
 - Production 사이트 URL의 HTTPS 사용
 - 실데이터 AI 활성화 시 OpenAI API 키 존재
 
-각 Supabase 프로젝트에 초기 마이그레이션을 별도로 적용한다.
+각 Supabase 프로젝트가 사용자 데이터와 migration history가 없는 담임수첩 최초 적용 대상임을 확인한 뒤 초기 마이그레이션을 별도로 적용한다. 기존 스키마가 있는 프로젝트의 초기화·재사용은 데이터 처리 방침과 명시적 승인 없이 진행하지 않는다.
+
+기존 프로젝트를 같은 서비스의 통합 DB로 재사용한다면 원격 선행 migration을 저장소 이력과 먼저 정합화하고, 담임수첩 변경을 그 다음 forward migration으로 검증한다. 이 경우 아래의 빈 DB 최초 적용 절차를 사용하지 않는다.
 
 ```bash
 supabase link --project-ref <preview-project-ref>
@@ -91,13 +97,14 @@ Supabase Auth 설정에는 다음 Redirect URL을 등록한다.
 
 - Production: `https://edu-saas-phi.vercel.app/auth/confirm`
 - Preview: `https://*-jaejuns-projects-c3b2a178.vercel.app/**`
-- Local: `http://localhost:3000/**`
+- Local: `http://localhost:3000/auth/confirm`
+- Local E2E: `http://localhost:3100/auth/confirm`
 
 ## Preview 검증
 
 PR을 열거나 기능 브랜치에 push하면 Vercel이 Preview 배포를 만든다. 다음을 모두 통과해야 `main`에 병합한다.
 
-1. GitHub Actions `Quality`, `E2E`
+1. GitHub Actions `Quality`, `E2E`, `Database`
 2. Vercel Preview 빌드 성공
 3. 로그인·명렬 등록·기록·업무·학생 타임라인 수동 스모크 테스트
 4. Preview 데이터가 Production Supabase에 나타나지 않는지 확인

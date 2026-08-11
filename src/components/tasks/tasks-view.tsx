@@ -6,8 +6,9 @@ import { createTask, setTaskCheckItem, transitionTask } from "@/app/actions";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ImportanceMark } from "@/components/ui/importance-mark";
 import { Modal } from "@/components/ui/modal";
-import { daysFromToday, formatKoreanDate, todaySeoul } from "@/lib/domain/date";
+import { daysFromToday, formatKoreanDate, nowSeoulIso, todaySeoul } from "@/lib/domain/date";
 import { matchesStudentSearch } from "@/lib/domain/search";
 import { TASK_IMPORTANCE, TASK_SCOPES, TASK_STATUSES, type TaskImportance, type TaskScope, type TaskStatus } from "@/lib/domain/types";
 
@@ -33,7 +34,9 @@ export function TasksView() {
     startTransition(async () => {
       const result = await transitionTask(taskId, status);
       if (!result.ok) return setActionMessage(result.error ?? "상태를 저장하지 못했습니다.");
-      app.updateTaskStatus(taskId, status);
+      const current = app.tasks.find((task) => task.id === taskId);
+      if (result.data) app.upsertTask(result.data);
+      else if (current) app.upsertTask({ ...current, status, statusChangedAt: nowSeoulIso() });
       setActionMessage("");
     });
   };
@@ -42,7 +45,14 @@ export function TasksView() {
     startTransition(async () => {
       const result = await setTaskCheckItem(taskId, studentId, !done);
       if (!result.ok) return setActionMessage(result.error ?? "체크 항목을 저장하지 못했습니다.");
-      app.toggleChecklist(taskId, studentId);
+      const current = app.tasks.find((task) => task.id === taskId);
+      if (result.data) app.upsertTask(result.data);
+      else if (current) app.upsertTask({
+        ...current,
+        checklist: current.checklist?.map((item) => item.studentId === studentId
+          ? { ...item, done: !done, completedAt: !done ? nowSeoulIso() : undefined }
+          : item),
+      });
       setActionMessage("");
     });
   };
@@ -50,15 +60,22 @@ export function TasksView() {
   return (
     <div className="app-page">
       <div className="flex flex-wrap items-end justify-between gap-4"><div><div className="eyebrow">마감일순 · 완료 포함 {app.tasks.length}건</div><h1 className="page-title">업무</h1></div><Button onClick={() => setNewOpen(true)}><Plus size={16} />새 업무</Button></div>
-      <div className="mt-7 space-y-3"><div className="flex flex-wrap gap-1.5">{["전체", "담임업무", "부서업무"].map((item) => <button key={item} onClick={() => setCategoryFilter(item)} className={`rounded-full px-3.5 py-2 text-xs font-bold ${categoryFilter === item ? "bg-deep text-white" : "bg-soft text-steel"}`}>{item}</button>)}</div><div className="flex flex-wrap items-center gap-1.5"><span className="mr-1 text-[11px] font-bold text-stone">상태</span>{["전체", "할 일", "진행 중", "대기 중", "완료"].map((item) => <button key={item} onClick={() => setStatusFilter(item)} className={`rounded-full px-3.5 py-2 text-xs font-bold ${statusFilter === item ? "bg-deep text-white" : "bg-soft text-steel"}`}>{item}</button>)}</div></div>
-      <div className="mt-5 border-t border-line">{rows.map((task) => {
+      <div className="mt-7 space-y-3"><div className="flex flex-wrap gap-1.5">{["전체", "담임업무", "부서업무"].map((item) => <button key={item} onClick={() => setCategoryFilter(item)} className={`rounded-full px-3.5 py-2 text-xs font-bold ${categoryFilter === item ? "bg-deep text-white" : "bg-soft text-steel"}`}>{item}</button>)}</div><div className="flex flex-wrap items-center gap-1.5"><span className="mr-1 text-[11px] font-bold text-steel">상태</span>{["전체", "할 일", "진행 중", "대기 중", "완료"].map((item) => <button key={item} onClick={() => setStatusFilter(item)} className={`rounded-full px-3.5 py-2 text-xs font-bold ${statusFilter === item ? "bg-deep text-white" : "bg-soft text-steel"}`}>{item}</button>)}</div></div>
+      {!rows.length && <div className="surface-card mt-5 py-16 text-center">
+        <div className="text-lg font-bold text-deep">{app.tasks.length ? "조건에 맞는 업무가 없습니다" : "아직 업무가 없습니다"}</div>
+        <p className="mt-2 text-sm text-steel">{app.tasks.length ? "범위 또는 상태 필터를 바꿔보세요." : "기록을 남길 때 후속업무를 함께 만들거나, 여기서 직접 추가할 수 있습니다."}</p>
+        {app.tasks.length
+          ? <Button className="mt-5" variant="secondary" onClick={() => { setCategoryFilter("전체"); setStatusFilter("전체"); }}>필터 초기화</Button>
+          : <Button className="mt-5" onClick={() => setNewOpen(true)}><Plus size={16} />새 업무</Button>}
+      </div>}
+      <div className={rows.length ? "mt-5 border-t border-line" : undefined}>{rows.map((task) => {
         const isExpanded = expanded === task.id;
         const done = task.status === "완료";
         const studentNames = task.studentIds.map((id) => { const student = app.students.find((item) => item.id === id); return student ? app.displayName(student) : ""; }).filter(Boolean).join(", ");
         const checklistDone = task.checklist?.filter((item) => item.done).length ?? 0;
-        return <div key={task.id} className="border-b border-line"><div className="flex flex-wrap items-center gap-3 px-1 py-4"><button onClick={() => changeStatus(task.id, done ? "할 일" : "완료")} className={`grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full border-2 ${done ? "border-success bg-success text-white" : "border-line bg-white"}`} aria-label={done ? "완료 취소" : "완료 처리"}>{done && "✓"}</button><span className={`h-2 w-2 shrink-0 rounded-full ${task.importance === "높음" ? "bg-critical" : task.importance === "보통" ? "bg-amber-500" : "bg-stone"}`} /><div className="min-w-52 flex-1"><div className="flex flex-wrap items-center gap-2"><span className={`text-sm font-bold ${done ? "text-stone line-through" : "text-deep"}`}>{task.title}</span><Badge tone={task.scope === "부서" ? "purple" : "neutral"}>{task.scope === "부서" ? "부서업무" : "담임업무"}</Badge><Badge>{task.category}</Badge></div><button disabled={!task.checklist} onClick={() => task.checklist && setExpanded(isExpanded ? null : task.id)} className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary-deep disabled:cursor-default disabled:text-steel">{task.scope === "학급 전체" ? `학급 전체 · 제출 ${checklistDone}/${task.checklist?.length ?? 0}` : task.scope === "부서" ? "학생 무관" : studentNames}{task.checklist && (isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />)}</button></div><div className={`w-32 text-right text-xs font-bold ${!done && task.dueDate && daysFromToday(task.dueDate) < 0 ? "text-critical" : "text-steel"}`}>{formatKoreanDate(task.dueDate)}{!done && task.dueDate && daysFromToday(task.dueDate) < 0 ? " · 지연" : ""}</div><select aria-label={`${task.title} 상태`} value={task.status} onChange={(event) => changeStatus(task.id, event.target.value as TaskStatus)} className="rounded-full border-0 bg-soft px-3 py-2 text-xs font-bold text-ink">{TASK_STATUSES.map((status) => <option key={status}>{status}</option>)}</select></div>{isExpanded && task.checklist && <div className="pb-5 pl-12"><div className="mb-2 text-[11px] font-bold text-stone">학생별 제출 체크리스트</div><div className="flex flex-wrap gap-1.5">{task.checklist.map((item) => { const student = app.students.find((entry) => entry.id === item.studentId); if (!student) return null; return <button key={item.studentId} onClick={() => toggleCheckItem(task.id, item.studentId, item.done)} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${item.done ? "bg-green-50 text-success" : "bg-soft text-stone"}`}>{student.number} {app.displayName(student)} {item.done ? "✓" : ""}</button>; })}</div></div>}</div>;
+        return <div key={task.id} className="border-b border-line"><div className="flex flex-wrap items-center gap-3 px-1 py-4"><button onClick={() => changeStatus(task.id, done ? "할 일" : "완료")} className={`grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-full border-2 ${done ? "border-on-success bg-on-success text-white" : "border-steel bg-white"}`} aria-pressed={done} aria-label={done ? "완료 취소" : "완료 처리"}>{done && "✓"}</button><ImportanceMark importance={task.importance} /><div className="min-w-52 flex-1"><div className="flex flex-wrap items-center gap-2"><span className={`text-sm font-bold ${done ? "text-steel line-through" : "text-deep"}`}>{task.title}</span><Badge tone={task.scope === "부서" ? "purple" : "neutral"}>{task.scope === "부서" ? "부서업무" : "담임업무"}</Badge><Badge>{task.category}</Badge></div><button disabled={!task.checklist} onClick={() => task.checklist && setExpanded(isExpanded ? null : task.id)} className="mt-1 flex items-center gap-1 text-xs font-semibold text-primary-deep disabled:cursor-default disabled:text-steel">{task.scope === "학급 전체" ? `학급 전체 · 제출 ${checklistDone}/${task.checklist?.length ?? 0}` : task.scope === "부서" ? "학생 무관" : studentNames}{task.checklist && (isExpanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />)}</button></div><div className={`w-32 text-right text-xs font-bold ${!done && task.dueDate && daysFromToday(task.dueDate) < 0 ? "text-critical" : "text-steel"}`}>{formatKoreanDate(task.dueDate)}{!done && task.dueDate && daysFromToday(task.dueDate) < 0 ? " · 지연" : ""}</div><select aria-label={`${task.title} 상태`} value={task.status} onChange={(event) => changeStatus(task.id, event.target.value as TaskStatus)} className="rounded-full border-0 bg-soft px-3 py-2 text-xs font-bold text-ink">{TASK_STATUSES.map((status) => <option key={status}>{status}</option>)}</select></div>{isExpanded && task.checklist && <div className="pb-5 pl-12"><div className="mb-2 text-[11px] font-bold text-steel">학생별 제출 체크리스트</div><div className="flex flex-wrap gap-1.5">{task.checklist.map((item) => { const student = app.students.find((entry) => entry.id === item.studentId); if (!student) return null; return <button key={item.studentId} onClick={() => toggleCheckItem(task.id, item.studentId, item.done)} className={`rounded-full px-3 py-1.5 text-[11px] font-semibold ${item.done ? "bg-tint-success text-on-success" : "bg-soft text-steel"}`} aria-pressed={item.done}>{student.number} {app.displayName(student)} {item.done ? "✓" : ""}</button>; })}</div></div>}</div>;
       })}</div>
-      {actionMessage && <div role="status" className="mt-4 text-xs font-semibold text-critical">{actionMessage}</div>}
+      {actionMessage && <div role="alert" className="mt-4 text-xs font-semibold text-critical">{actionMessage}</div>}
       <Modal open={newOpen} onOpenChange={setNewOpen} title="새 업무" description="학생·학급 전체·부서 범위의 업무를 직접 만듭니다."><NewTaskForm onSaved={() => setNewOpen(false)} /></Modal>
     </div>
   );
@@ -81,9 +98,19 @@ function NewTaskForm({ onSaved }: { onSaved: () => void }) {
     if (!title.trim()) return setMessage("업무 제목을 입력하세요.");
     if (scope === "학생" && !studentIds.length) return setMessage("학생을 1명 이상 선택하세요.");
     startTransition(async () => {
-      const result = await createTask({ title, scope, studentIds, category, dueDate: dueDate || undefined, status: "할 일", importance, idempotencyKey: crypto.randomUUID() });
-      if (!result.ok) return setMessage(result.error ?? "업무 생성에 실패했습니다.");
-      app.addTask({ title, scope, studentIds, category, dueDate: dueDate || undefined, status: "할 일", importance, checklist: scope === "학급 전체" ? app.students.map((student) => ({ studentId: student.id, done: false })) : undefined });
+      const result = await createTask({
+        title,
+        scope,
+        studentIds,
+        classStudentIds: scope === "학급 전체" ? app.students.map((student) => student.id) : undefined,
+        category,
+        dueDate: dueDate || undefined,
+        status: "할 일",
+        importance,
+        idempotencyKey: crypto.randomUUID(),
+      });
+      if (!result.ok || !result.data) return setMessage(result.error ?? "업무 생성에 실패했습니다.");
+      app.upsertTask(result.data);
       onSaved();
     });
   };

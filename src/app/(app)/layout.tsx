@@ -12,7 +12,7 @@ export default async function ProtectedLayout({ children }: { children: React.Re
   const initialData = await loadAppData();
   return (
     <AppDataProvider initialData={initialData}>
-      <AppShell workspace={initialData.workspace}>{children}</AppShell>
+      <AppShell>{children}</AppShell>
     </AppDataProvider>
   );
 }
