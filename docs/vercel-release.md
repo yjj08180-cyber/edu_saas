@@ -22,6 +22,9 @@
 - Auto-assign Custom Production Domains: 비활성화
 - PR 코멘트: 활성화
 - 기본 Production 도메인: `https://edu-saas-phi.vercel.app`
+- `main` 보호 규칙: PR 필수, 최신 `main` 기준 `Quality`·`E2E`·`Vercel` 성공 필수, 미해결 대화 차단
+
+1인 운영을 고려해 승인 리뷰 수는 요구하지 않는다. 강제 push와 브랜치 삭제는 허용하지 않는다.
 
 `main` 커밋은 Production 환경으로 빌드되지만 도메인에는 자동 연결되지 않는다. 배포가 `Staged` 상태일 때 검증한 후 명시적으로 승격한다.
 
