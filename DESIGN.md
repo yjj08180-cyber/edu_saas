@@ -194,11 +194,13 @@ components:
 
 ## Typography
 
-**Display Font:** Montserrat (latin subset, `--font-montserrat`, `display: swap`)
-**Body Font:** Pretendard Variable / Pretendard / Apple SD Gothic Neo / Noto Sans KR
+**Display Font:** Montserrat (latin subset, `next/font/google`, `--font-montserrat`, `display: swap`)
+**Body Font:** Pretendard Variable (자체 호스팅 동적 서브셋, 가변 굵기 45–920, `display: swap`)
 **Label Font:** 동일 스택, 크기와 굵기로만 구분
 
-**Character:** Montserrat는 라틴 글리프만 담당하고 한글은 Pretendard 계열이 그린다. 숫자와 영문은 기하학적이고 넓게, 한글은 중립적이고 조밀하게 — 학번·날짜·바이트 수 같은 수치가 한글 본문 사이에서 또렷하게 서는 이유가 이 조합이다.
+**Character:** Montserrat는 라틴 글리프만 담당하고 한글은 Pretendard가 그린다. 숫자와 영문은 기하학적이고 넓게, 한글은 중립적이고 조밀하게 — 학번·날짜·바이트 수 같은 수치가 한글 본문 사이에서 또렷하게 서는 이유가 이 조합이다.
+
+Pretendard는 `public/fonts/pretendard-1.3.9/`에 92개 유니코드 범위 청크로 자체 호스팅된다(`src/app/pretendard.css`). 브라우저는 화면에 실제 등장한 글리프가 속한 청크만 내려받는다 — `/today` 기준 6개 154KB이며, 한글 전체를 담은 단일 파일 2.0MB를 매번 받는 것과 대비된다. CDN이 아니라 자체 호스팅인 이유는 제품 원칙 4번이다.
 
 ### Hierarchy
 - **Display** (500, 2.25rem / 36px, line-height 1.28, letter-spacing -0.025em): 페이지 제목. 굵기가 700이 아니라 500이라는 점이 이 시스템의 절제를 압축한다. 860px 이하에서 2rem으로 줄어든다.
@@ -210,7 +212,7 @@ components:
 
 ### Named Rules
 
-**The Latin-Subset Rule.** Montserrat는 라틴 서브셋만 로드된다. 한글은 항상 Pretendard 계열로 렌더된다. 한글 화면에서 Montserrat의 자간·굵기를 기준으로 타이포를 조정하지 말 것 — 실제로 보이는 것은 Pretendard다.
+**The Latin-Subset Rule.** Montserrat는 라틴 서브셋만 로드되므로 한글은 항상 Pretendard로 렌더된다. 한글 화면에서 Montserrat의 자간·굵기를 기준으로 타이포를 조정하지 말 것 — 실제로 보이는 것은 Pretendard다. Pretendard가 자체 호스팅되기 전에는 이 규칙이 "Pretendard가 설치된 기기에서만" 참이었다. 폰트 자산을 제거하거나 `pretendard.css` 임포트를 빼면 규칙이 다시 거짓이 되며, 화면은 그럴듯해 보이므로 육안으로는 드러나지 않는다 — `tests/e2e/typography.spec.ts`가 이를 지킨다.
 
 **The Restrained Title Rule.** 페이지 제목은 500 굵기다. 위계를 세우려고 700으로 올리지 않는다. 위계는 크기와 색으로 만든다.
 
@@ -220,11 +222,23 @@ components:
 
 밀도는 학기 말 대량 처리를 기준으로 잡혀 있다. 학생 목록은 행 단위로 조밀하게 쌓이고, 세특 편집기는 좌우 2열로 증거와 작성 영역을 동시에 보여준다.
 
-반응형은 860px에서 전환된다. 사이드바 폭이 0이 되고 페이지 패딩이 24px / 18px로 줄며, 제목이 2rem으로 내려가고, 2열 편집기가 세로로 쌓인다. 모바일에서는 상단 스티키 헤더(56px, 반투명 흰 배경 + backdrop-blur)와 5칸 하단 탭이 나타난다.
+반응형은 **860px 한 지점**에서 전환된다. Tailwind의 `md`를 860px로 재정의해(`--breakpoint-md`) 전역 CSS와 앱 셸이 같은 값을 쓴다. 이 지점에서 사이드바가 숨고 페이지 패딩이 24px / 18px로 줄며, 제목이 2rem으로 내려가고, 2열 편집기가 세로로 쌓인다. 모바일에서는 상단 스티키 헤더(56px, 반투명 흰 배경 + backdrop-blur)와 5칸 하단 탭이 나타난다.
+
+사이드바 폭은 `--spacing-sidebar`(236px) 단일 출처이며 `w-sidebar` / `md:pl-sidebar` 유틸리티로만 쓴다. 하드코딩하지 않는다.
 
 인쇄는 1급 출력이다. `.no-print`가 붙은 요소(헤더, 하단 탭, FAB)는 인쇄에서 제거된다.
 
-**관찰된 불일치:** 전역 CSS는 860px에서 전환하지만 앱 셸 컴포넌트는 Tailwind `md:`(768px)를 쓴다. 768–860px 구간에서 사이드바 폭 변수와 실제 사이드바 표시가 어긋난다. 이 값은 새 작업이 무심코 따라 하기 전에 정리하는 편이 낫다.
+### Named Rules
+
+**The One Breakpoint Rule.** 레이아웃 전환 지점은 860px 하나다. `md:` 외의 다른 지점에서 앱 크롬을 전환하지 않으며, 새 값이 필요하면 `--breakpoint-md`를 옮기지 말고 그 필요가 진짜인지 먼저 의심한다. 전역 CSS의 `@media (max-width: 860px)`와 항상 같은 값이어야 한다.
+
+### 화면별 밀도 규칙
+
+**대시보드.** 오늘 처리해야 하는 것(마감·지연)이 전폭으로 맨 위에 오고 나머지가 그 아래 2열로 놓인다. 균등 격자는 긴급도가 다른 항목을 시각적으로 동등하게 만들어 "무엇부터"라는 질문을 사용자에게 되돌려준다. 비어 있을 때도 카드는 남긴다 — 처리할 것이 없다는 사실 자체가 신호다.
+
+**필터.** 목록 화면의 필터는 기본으로 접는다. 화면을 열 때 "거르는 일"이 "하는 일"보다 먼저 눈에 들어오면 안 된다. 접힌 상태에서도 적용된 필터·표시 건수·초기화 경로는 항상 보여, 목록이 왜 짧은지 모르는 상황을 만들지 않는다.
+
+**진척.** 반복 작업 화면은 현재 위치와 남은 양을 그 화면 안에서 알려준다. 목록으로 나가야만 진행률을 확인할 수 있으면 학기 말 30명×과목 처리에서 방향 감각을 잃는다.
 
 ### Named Rules
 

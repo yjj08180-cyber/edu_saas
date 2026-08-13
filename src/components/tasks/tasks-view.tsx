@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { ChevronDown, ChevronUp, Plus } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, SlidersHorizontal } from "lucide-react";
 import { createTask, setTaskCheckItem, transitionTask } from "@/app/actions";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ export function TasksView() {
   const [categoryFilter, setCategoryFilter] = useState("전체");
   const [statusFilter, setStatusFilter] = useState("전체");
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(false);
   const [actionMessage, setActionMessage] = useState("");
   const [, startTransition] = useTransition();
@@ -29,6 +30,9 @@ export function TasksView() {
       if (a.status !== "완료" && b.status === "완료") return -1;
       return (a.dueDate ?? "9999").localeCompare(b.dueDate ?? "9999");
     }), [app.tasks, categoryFilter, statusFilter]);
+
+  const filterCount = Number(categoryFilter !== "전체") + Number(statusFilter !== "전체");
+  const resetFilters = () => { setCategoryFilter("전체"); setStatusFilter("전체"); };
 
   const changeStatus = (taskId: string, status: TaskStatus) => {
     startTransition(async () => {
@@ -60,12 +64,42 @@ export function TasksView() {
   return (
     <div className="app-page">
       <div className="flex flex-wrap items-end justify-between gap-4"><div><div className="eyebrow">마감일순 · 완료 포함 {app.tasks.length}건</div><h1 className="page-title">업무</h1></div><Button onClick={() => setNewOpen(true)}><Plus size={16} />새 업무</Button></div>
-      <div className="mt-7 space-y-3"><div className="flex flex-wrap gap-1.5">{["전체", "담임업무", "부서업무"].map((item) => <button key={item} onClick={() => setCategoryFilter(item)} className={`rounded-full px-3.5 py-2 text-xs font-bold ${categoryFilter === item ? "bg-deep text-white" : "bg-soft text-steel"}`}>{item}</button>)}</div><div className="flex flex-wrap items-center gap-1.5"><span className="mr-1 text-[11px] font-bold text-steel">상태</span>{["전체", "할 일", "진행 중", "대기 중", "완료"].map((item) => <button key={item} onClick={() => setStatusFilter(item)} className={`rounded-full px-3.5 py-2 text-xs font-bold ${statusFilter === item ? "bg-deep text-white" : "bg-soft text-steel"}`}>{item}</button>)}</div></div>
+      {/* 필터 8개가 2단으로 항상 펼쳐져 있어, 화면을 열 때마다 "거르는 일"이
+          "하는 일"보다 먼저 눈에 들어왔다. 기본은 접어 둔다. 다만 필터가 걸린 채
+          접히면 목록이 왜 짧은지 알 수 없으므로, 접힌 상태에서는 적용된 필터를
+          칩으로 노출하고 초기화 경로를 함께 둔다. 표시 건수도 항상 보인다. */}
+      <div className="mt-7">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setFiltersOpen((open) => !open)}
+            aria-expanded={filtersOpen}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-soft px-3.5 py-2 text-xs font-bold text-steel hover:text-deep"
+          >
+            <SlidersHorizontal size={13} />필터{filterCount > 0 && ` ${filterCount}`}
+            {filtersOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </button>
+          {!filtersOpen && filterCount > 0 && (
+            <div role="group" aria-label="적용된 필터" className="flex flex-wrap items-center gap-2">
+              {categoryFilter !== "전체" && <Badge tone="blue">{categoryFilter}</Badge>}
+              {statusFilter !== "전체" && <Badge tone="blue">{statusFilter}</Badge>}
+              <button onClick={resetFilters} className="cursor-pointer rounded-full px-2.5 py-1.5 text-xs font-semibold text-primary-deep hover:bg-tint-blue">초기화</button>
+            </div>
+          )}
+          <span className="ml-auto text-xs text-steel">{rows.length}건 표시</span>
+        </div>
+
+        {filtersOpen && (
+          <div className="mt-3 space-y-3 rounded-2xl bg-soft p-4">
+            <FilterRow label="범위" options={["전체", "담임업무", "부서업무"]} value={categoryFilter} onChange={setCategoryFilter} />
+            <FilterRow label="상태" options={["전체", "할 일", "진행 중", "대기 중", "완료"]} value={statusFilter} onChange={setStatusFilter} />
+          </div>
+        )}
+      </div>
       {!rows.length && <div className="surface-card mt-5 py-16 text-center">
         <div className="text-lg font-bold text-deep">{app.tasks.length ? "조건에 맞는 업무가 없습니다" : "아직 업무가 없습니다"}</div>
         <p className="mt-2 text-sm text-steel">{app.tasks.length ? "범위 또는 상태 필터를 바꿔보세요." : "기록을 남길 때 후속업무를 함께 만들거나, 여기서 직접 추가할 수 있습니다."}</p>
         {app.tasks.length
-          ? <Button className="mt-5" variant="secondary" onClick={() => { setCategoryFilter("전체"); setStatusFilter("전체"); }}>필터 초기화</Button>
+          ? <Button className="mt-5" variant="secondary" onClick={resetFilters}>필터 초기화</Button>
           : <Button className="mt-5" onClick={() => setNewOpen(true)}><Plus size={16} />새 업무</Button>}
       </div>}
       <div className={rows.length ? "mt-5 border-t border-line" : undefined}>{rows.map((task) => {
@@ -77,6 +111,29 @@ export function TasksView() {
       })}</div>
       {actionMessage && <div role="alert" className="mt-4 text-xs font-semibold text-critical">{actionMessage}</div>}
       <Modal open={newOpen} onOpenChange={setNewOpen} title="새 업무" description="학생·학급 전체·부서 범위의 업무를 직접 만듭니다."><NewTaskForm onSaved={() => setNewOpen(false)} /></Modal>
+    </div>
+  );
+}
+
+function FilterRow({ label, options, value, onChange }: {
+  label: string;
+  options: string[];
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="mr-1 w-8 shrink-0 text-[11px] font-bold text-steel">{label}</span>
+      {options.map((item) => (
+        <button
+          key={item}
+          onClick={() => onChange(item)}
+          aria-pressed={value === item}
+          className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-bold ${value === item ? "bg-deep text-white" : "bg-white text-steel hover:text-deep"}`}
+        >
+          {item}
+        </button>
+      ))}
     </div>
   );
 }

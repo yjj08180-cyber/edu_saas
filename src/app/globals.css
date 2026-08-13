@@ -1,6 +1,19 @@
 @import "tailwindcss";
+@import "./pretendard.css";
 
 @theme {
+  /* 사이드바가 접히는 지점. 전역 CSS는 860px에서 페이지 패딩과 제목 크기를
+     바꾸는데 앱 셸은 Tailwind 기본 md(768px)를 써서, 768~860px 구간에서
+     데스크톱 사이드바가 보이는 채로 모바일 패딩이 적용됐다. md를 860px로
+     재정의해 한 지점으로 모은다. md:는 앱 셸 크롬과 로딩 스켈레톤에만 쓰이므로
+     영향 범위가 정확히 이 전환과 일치한다. */
+  --breakpoint-md: 860px;
+
+  /* 사이드바 폭 단일 출처. w-sidebar / pl-sidebar 유틸리티로 쓴다.
+     이전에는 :root의 --sidebar-width가 정의만 되고 참조되지 않는 죽은 토큰이었고,
+     실제 폭은 w-[236px]·pl-[236px]로 두 곳에 하드코딩돼 있었다. */
+  --spacing-sidebar: 236px;
+
   --color-canvas: #ffffff;
   --color-soft: #f1f4f7;
   --color-soft-blue: #eef4ff;
@@ -40,10 +53,7 @@
   --color-track-off: #7e91a9;
 }
 
-:root {
-  color-scheme: light;
-  --sidebar-width: 236px;
-}
+:root { color-scheme: light; }
 
 * { box-sizing: border-box; }
 
@@ -101,17 +111,25 @@ button, a { -webkit-tap-highlight-color: transparent; }
 
 .scrollbar-thin { scrollbar-width: thin; scrollbar-color: #cbd5df transparent; }
 
+/* --breakpoint-md 와 같은 값이어야 한다. */
 @media (max-width: 860px) {
-  :root { --sidebar-width: 0px; }
   .app-page { padding: 24px 18px 104px; }
   .page-title { font-size: 2rem; }
 }
 
-/* 모바일에서 닫힌 서랍은 화면 밖으로 밀려날 뿐 접근성 트리에는 남아 있어,
-   키보드 사용자가 보이지 않는 링크 7개를 통과해야 본문에 닿았다.
-   visibility는 탭 순서에서 제거하면서도 transform 전환을 유지한다. */
-@media (max-width: 767px) {
-  .nav-drawer[data-open="false"] { visibility: hidden; }
+/* 모바일 서랍은 Radix Dialog가 열릴 때만 마운트되므로, 닫힌 상태의 탭 순서 문제도
+   포커스 이탈도 구조적으로 발생하지 않는다. 여기서는 슬라이드만 담당한다.
+   Radix가 종료 애니메이션이 끝날 때까지 언마운트를 미루므로 닫힘도 재생된다. */
+.drawer-panel { animation: drawer-in 180ms cubic-bezier(0.32, 0.72, 0, 1); }
+.drawer-panel[data-state="closed"] { animation: drawer-out 150ms cubic-bezier(0.4, 0, 1, 1); }
+
+@keyframes drawer-in {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+@keyframes drawer-out {
+  from { transform: translateX(0); }
+  to { transform: translateX(-100%); }
 }
 
 /* 건너뛰기 링크: 포커스를 받을 때만 나타난다. */

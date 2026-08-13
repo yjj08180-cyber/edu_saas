@@ -32,6 +32,8 @@ export type TaskImportance = (typeof TASK_IMPORTANCE)[number];
 export type TaskScope = (typeof TASK_SCOPES)[number];
 export type RecordSource = (typeof RECORD_SOURCES)[number];
 export type RecordReviewStatus = (typeof RECORD_REVIEW_STATUSES)[number];
+export type EnrollmentStatus = "active" | "inactive" | "transferred";
+export type StudentRecordDraftStatus = "draft" | "confirmed";
 
 export interface WorkspaceSummary {
   id: string;
@@ -97,8 +99,73 @@ export interface AppData {
   workspace: WorkspaceSummary;
   students: Student[];
   records: RecordEntry[];
+  recordsHasMore: boolean;
+  reviewRecords: RecordEntry[];
+  reviewCount: number;
   tasks: TaskItem[];
   pseudonymMode: boolean;
+}
+
+export interface RecordPageCursor {
+  createdAt: string;
+  id: string;
+}
+
+export interface RecordPage {
+  records: RecordEntry[];
+  hasMore: boolean;
+  nextCursor?: RecordPageCursor;
+}
+
+export interface ClassSubject {
+  id: string;
+  name: string;
+  semester: 1 | 2;
+  displayOrder: number;
+  active: boolean;
+}
+
+export interface DraftEnrollment extends Omit<Student, "tags" | "active"> {
+  status: EnrollmentStatus;
+}
+
+export interface StudentRecordDraftBlock {
+  id: string;
+  text: string;
+  origin: "template" | "manual";
+  tagName: string;
+  evidenceRecordIds: string[];
+}
+
+export interface StudentRecordDraft {
+  id?: string;
+  classSubjectId: string;
+  enrollmentId: string;
+  observation: string;
+  achievementStandard: string;
+  teacherRequest: string;
+  status: StudentRecordDraftStatus;
+  version: number;
+  confirmedAt?: string;
+  updatedAt?: string;
+  blocks: StudentRecordDraftBlock[];
+}
+
+export interface StudentRecordWorkspace {
+  classId?: string;
+  semester: 1 | 2;
+  subjects: ClassSubject[];
+  enrollments: DraftEnrollment[];
+  drafts: StudentRecordDraft[];
+  evidenceRecords: RecordEntry[];
+}
+
+export interface StudentRecordExportRow {
+  number: number;
+  name: string;
+  subject: string;
+  content: string;
+  byteCount: number;
 }
 
 export interface AiSuggestion {
@@ -125,6 +192,7 @@ export interface RecordMutation {
 export interface QuickAnalysisResult {
   record: RecordEntry;
   suggestion?: AiSuggestion;
+  analysisDiscarded?: boolean;
 }
 
 export interface RosterCommitResult {

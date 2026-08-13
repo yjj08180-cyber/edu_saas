@@ -20,11 +20,30 @@ const SuggestionOutput = z.object({
   confidence: z.number().min(0).max(1),
 });
 
+/**
+ * OpenAI 호출 상한.
+ *
+ * 이 호출은 `startQuickAnalysis` 서버 액션 안에서 인라인으로 일어난다. 실패하면
+ * 호출자가 `fail_record_analysis`로 레코드를 'AI 실패'로 내려야 교사가 대시보드에서
+ * 다시 만날 수 있다. SDK 기본값(타임아웃 10분)은 함수 실행 한도보다 훨씬 길어서,
+ * 그대로 두면 플랫폼이 함수를 먼저 죽이고 실패 처리 자체가 실행되지 않는다 —
+ * 레코드가 'AI 분석 중'에 갇힌 채 남는다.
+ *
+ * 페이지의 maxDuration은 30초다. 최악의 경우 12s + 백오프 + 12s ≈ 25초로,
+ * 실패 처리와 응답에 쓸 여유가 남는다.
+ */
+const OPENAI_TIMEOUT_MS = 12_000;
+const OPENAI_MAX_RETRIES = 1;
+
 export async function analyzeRecord(text: string, students: Student[]): Promise<AiSuggestion> {
   const masked = maskSensitiveText(text, students);
   if (!masked.safe || !isLiveAiEnabled()) return analyzeWithRules(text, students);
 
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const client = new OpenAI({
+    apiKey: process.env.OPENAI_API_KEY,
+    timeout: OPENAI_TIMEOUT_MS,
+    maxRetries: OPENAI_MAX_RETRIES,
+  });
   const tokens = Object.keys(masked.tokenToStudentId);
   const response = await client.responses.parse({
     model: process.env.OPENAI_MODEL ?? "gpt-5-mini",

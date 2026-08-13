@@ -73,9 +73,16 @@ export function RecordComposer({
         text,
         source,
         contextStudentId,
-        students: app.students,
         idempotencyKey: crypto.randomUUID(),
       });
+      if (result.ok && result.data?.analysisDiscarded) {
+        app.upsertRecord(result.data.record);
+        setText("");
+        setSuggestion(null);
+        setMessage("이미 처리된 기록이어서 늦게 도착한 분석 결과를 반영하지 않았습니다.");
+        setPhase("input");
+        return;
+      }
       if (!result.ok || !result.data?.suggestion) {
         if (result.data?.record) app.upsertRecord(result.data.record);
         setMessage(result.error ?? "AI 분석에 실패했습니다. 기록은 미분류로 저장되었습니다.");

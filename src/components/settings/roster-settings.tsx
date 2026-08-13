@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, ShieldCheck, Upload } from "lucide-react";
-import { commitRoster, setPseudonymMode } from "@/app/actions";
+import { AlertTriangle, CheckCircle2, FileSpreadsheet, LogOut, ShieldCheck, Upload } from "lucide-react";
+import { commitRoster, setPseudonymMode, signOut } from "@/app/actions";
 import { useAppData } from "@/components/providers/app-data-provider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -173,6 +173,8 @@ function RosterImporter() {
 function AccountSettings() {
   const app = useAppData();
   const [pending, startTransition] = useTransition();
+  const [signOutPending, startSignOutTransition] = useTransition();
+  const [signOutError, setSignOutError] = useState("");
   const toggle = () => {
     const next = !app.pseudonymMode;
     startTransition(async () => {
@@ -180,5 +182,22 @@ function AccountSettings() {
       if (result.ok) app.setPseudonymMode(next);
     });
   };
-  return <div className="mt-8 max-w-xl space-y-4"><section className="surface-card p-6"><div className="text-sm font-bold text-deep">로그인</div><div className="mt-1 text-sm text-steel">{app.workspace.email} · 이메일 매직링크</div></section><section className="surface-card flex items-center gap-4 p-6"><div className="flex-1"><div className="text-sm font-bold text-deep">가명 운영 모드</div><p className="mt-1 text-xs leading-5 text-steel">모든 화면에서 학생 실명 대신 학생01 같은 표시명을 사용합니다.</p></div><button role="switch" aria-label="가명 운영 모드" aria-checked={app.pseudonymMode} disabled={pending} onClick={toggle} className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full p-1 transition disabled:cursor-not-allowed disabled:opacity-45 ${app.pseudonymMode ? "bg-primary" : "bg-track-off"}`}><span className={`block h-5 w-5 rounded-full bg-white transition ${app.pseudonymMode ? "translate-x-5" : ""}`} /></button></section><section className="rounded-2xl bg-soft p-6"><div className="flex items-center gap-2 text-sm font-bold text-deep"><FileSpreadsheet size={16} />수집하지 않는 정보</div><p className="mt-2 text-xs leading-6 text-steel">주민등록번호 · 상세주소 · 학생/보호자 연락처 · 성별 · 생년월일 · 건강·가정환경 정보<br />업로드 파싱 단계에서 자동 제외되며 저장 구조에도 해당 항목이 없습니다.</p></section></div>;
+
+  /**
+   * 소프트 내비게이션이 아니라 전체 페이지 이동으로 끝낸다. `AppDataProvider`가
+   * 학생 실명과 기록 전체를 메모리에 들고 있어, 라우터 이동만으로는 로그아웃한
+   * 화면 뒤에 그 데이터가 그대로 남는다. 공용 PC에서 뒤로가기 한 번이면 다시
+   * 보이는 상태가 된다.
+   */
+  const leave = () => {
+    setSignOutError("");
+    startSignOutTransition(async () => {
+      const result = await signOut();
+      if (!result.ok) return setSignOutError(result.error ?? "로그아웃에 실패했습니다.");
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- 소프트 내비게이션 대신 전체 문서 재적재를 의도한다. 라우터 이동은 JS 힙과 라우터 캐시에 남은 학생 데이터를 그대로 두지만, 문서 재적재는 전부 버린다. 로그아웃에서는 이동 속도보다 이쪽이 중요하다.
+      window.location.assign("/login");
+    });
+  };
+
+  return <div className="mt-8 max-w-xl space-y-4"><section className="surface-card p-6"><div className="flex flex-wrap items-center gap-4"><div className="min-w-0 flex-1"><div className="text-sm font-bold text-deep">로그인</div><div className="mt-1 truncate text-sm text-steel">{app.workspace.email} · 이메일 매직링크</div></div><Button variant="secondary" onClick={leave} disabled={signOutPending}><LogOut size={15} />{signOutPending ? "로그아웃 중…" : "로그아웃"}</Button></div><p className="mt-3 border-t border-line pt-3 text-xs leading-5 text-steel">공용 PC에서는 자리를 뜨기 전에 로그아웃하세요. 화면에 남은 학생 정보도 함께 지워집니다.</p>{signOutError && <div role="alert" className="mt-3 text-xs font-semibold text-critical">{signOutError}</div>}</section><section className="surface-card flex items-center gap-4 p-6"><div className="flex-1"><div className="text-sm font-bold text-deep">가명 운영 모드</div><p className="mt-1 text-xs leading-5 text-steel">모든 화면에서 학생 실명 대신 학생01 같은 표시명을 사용합니다.</p></div><button role="switch" aria-label="가명 운영 모드" aria-checked={app.pseudonymMode} disabled={pending} onClick={toggle} className={`relative h-7 w-12 shrink-0 cursor-pointer rounded-full p-1 transition disabled:cursor-not-allowed disabled:opacity-45 ${app.pseudonymMode ? "bg-primary" : "bg-track-off"}`}><span className={`block h-5 w-5 rounded-full bg-white transition ${app.pseudonymMode ? "translate-x-5" : ""}`} /></button></section><section className="rounded-2xl bg-soft p-6"><div className="flex items-center gap-2 text-sm font-bold text-deep"><FileSpreadsheet size={16} />수집하지 않는 정보</div><p className="mt-2 text-xs leading-6 text-steel">주민등록번호 · 상세주소 · 학생/보호자 연락처 · 성별 · 생년월일 · 건강·가정환경 정보<br />업로드 파싱 단계에서 자동 제외되며 저장 구조에도 해당 항목이 없습니다.</p></section></div>;
 }

@@ -10,7 +10,9 @@ import type { AppData } from "@/lib/domain/types";
 
 export async function loadAppData(): Promise<AppData> {
   const user = await getCurrentUser();
-  if (!user || !hasSupabaseConfig()) return createDemoData();
+  if (user?.demo) return createDemoData();
+  if (!user) throw new Error("로그인이 필요합니다.");
+  if (!hasSupabaseConfig()) throw new Error("서버 데이터베이스 설정을 확인하세요.");
 
   const supabase = await createClient();
   const { data: membership, error: membershipError } = await supabase
@@ -38,6 +40,9 @@ export async function loadAppData(): Promise<AppData> {
       },
       students: [],
       records: [],
+      recordsHasMore: false,
+      reviewRecords: [],
+      reviewCount: 0,
       tasks: [],
       pseudonymMode: false,
     };
@@ -62,6 +67,9 @@ export async function loadAppData(): Promise<AppData> {
     },
     students: payload.students,
     records: payload.records,
+    recordsHasMore: payload.recordsHasMore,
+    reviewRecords: payload.reviewRecords,
+    reviewCount: payload.reviewCount,
     tasks: payload.tasks,
     pseudonymMode: payload.pseudonymMode,
   };

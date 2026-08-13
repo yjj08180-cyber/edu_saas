@@ -43,7 +43,7 @@ export function findNonObservationalSentences(text: string): string[] {
     .filter((sentence) => !OBSERVATIONAL_ENDINGS.includes(sentence.slice(-1)));
 }
 
-/** NEIS 세특 입력란은 한글 3바이트 기준으로 바이트 수를 센다. */
+/** PostgreSQL의 UTF-8 `octet_length`와 같은 기준으로 실제 바이트 수를 센다. */
 export function koreanByteLength(value: string): number {
-  return Array.from(value).reduce((total, character) => total + (character.charCodeAt(0) > 127 ? 3 : 1), 0);
+  return new TextEncoder().encode(value).byteLength;
 }

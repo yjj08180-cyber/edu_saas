@@ -29,7 +29,7 @@ export function createDemoData(): AppData {
   const students = createDemoStudents();
   const today = todaySeoul();
   const now = nowSeoulIso();
-  return {
+  const data: Omit<AppData, "reviewRecords" | "reviewCount"> = {
     workspace: {
       id: "demo-workspace",
       activeClassId: "demo-class",
@@ -42,6 +42,7 @@ export function createDemoData(): AppData {
     },
     students,
     pseudonymMode: false,
+    recordsHasMore: false,
     records: [
       { id: "record-1", classId: "demo-class", studentIds: ["student-20"], category: "생활", rawText: "이서준 지각 3회째. 다음 주 상담 필요해 보임", summary: "지각 3회로 다음 주 상담 필요", occurredAt: now, createdAt: now, reviewStatus: "확인 필요", source: "빠른 기록", tags: ["생활"], suggestion: { recordId: "record-1", studentIds: ["student-20"], category: "생활", summary: "지각 3회로 다음 주 상담 필요", tags: ["생활"], task: { needed: true, title: "이서준 지각 상담", dueDate: addCalendarDays(today, 2), importance: "높음" }, confidence: 0.88, provider: "rules" } },
       { id: "record-2", classId: "demo-class", studentIds: ["student-11"], category: "과제·평가", rawText: "수행평가 자료 안 가져옴. 금요일까지 재제출 안내함", summary: "수행평가 자료 금요일까지 재제출", occurredAt: now, createdAt: now, reviewStatus: "확정", source: "빠른 기록", tags: ["수행평가"], taskId: "task-5" },
@@ -59,4 +60,6 @@ export function createDemoData(): AppData {
       { id: "task-7", title: "모의고사 감독 배정표 제출", scope: "부서", studentIds: [], category: "교무", dueDate: addCalendarDays(today, 1), status: "할 일", importance: "높음", statusChangedAt: now, createdAt: now },
     ],
   };
+  const reviewRecords = data.records.filter((record) => record.reviewStatus !== "확정");
+  return { ...data, reviewRecords, reviewCount: reviewRecords.length };
 }

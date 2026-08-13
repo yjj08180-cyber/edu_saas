@@ -36,6 +36,7 @@ const result = spawnSync(
       E2E_SUPABASE: "true",
       PLAYWRIGHT_HOST: "localhost",
       PLAYWRIGHT_PORT: "3100",
+      SUPABASE_INBUCKET_URL: localEnv.INBUCKET_URL ?? localEnv.MAILPIT_URL,
     },
   },
 );

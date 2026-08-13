@@ -10,10 +10,13 @@ export default defineConfig([
   // 문제를 덮는다.
   globalIgnores([
     ".next/**",
+    ".vercel/**",
     "node_modules/**",
     "teacher_note_prototype_UI/**",
     ".claude/**",
     ".github/skills/**",
     ".github/agents/**",
+    "tmp/**",
+    "output/**",
   ]),
 ]);

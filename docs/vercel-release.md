@@ -21,7 +21,7 @@
 - Function 리전: `icn1` (Seoul)
 - Auto-assign Custom Production Domains: 비활성화
 - PR 코멘트: 활성화
-- 기본 Production 도메인: `https://edu-saas-phi.vercel.app`
+- 기본 Production 도메인: `https://edu-saas-gamma.vercel.app`
 - `main` 보호 규칙: PR 필수, 최신 `main` 기준 `Quality`·`E2E`·`Vercel` 성공 필수, 미해결 대화 차단
 
 1인 운영을 고려해 승인 리뷰 수는 요구하지 않는다. 강제 push와 브랜치 삭제는 허용하지 않는다.
@@ -47,7 +47,7 @@ npx vercel@58.9.1 link --scope jaejuns-projects-c3b2a178 --project edu-saas --ye
 
 현재 담임수첩 `edu_saas`의 지정 Production Supabase 프로젝트는 Seoul 리전의 `igojywrlvbxqgqckgqgz`다. 초기 스키마는 2026-08-12 적용되어 동결됐다. 기존 Tokyo 프로젝트 `qirkswpktdrwtyqvgjzy`는 rollback 관찰용으로만 보존한다. `gwanje`와 `Compy_Consulting_SaaS`는 별도 서비스이므로 이 저장소의 배포 대상 또는 Preview/Production 후보로 사용하지 않는다.
 
-2026-08-12 Vercel Production의 `SUPABASE_PROJECT_REF`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 Seoul 프로젝트 값으로 교체했다. Preview에는 Production DB 값을 등록하지 않았다. 커밋 `4e180da`로 Staged Production `3PDypyw9rTvdnCdWujcufBejsAbB`를 새로 빌드했고, `https://edu-saas-118hh8xoy-jaejuns-projects-c3b2a178.vercel.app`에서 실계정 가입·매직링크 로그인·세션 유지·설정 화면 접근을 확인했다. 이 후보는 아직 Production 도메인으로 승격하지 않았다.
+2026-08-13 Vercel Production의 `SUPABASE_PROJECT_REF`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`를 Seoul 프로젝트 값으로 확인하고 `NEXT_PUBLIC_SITE_URL`을 현재 운영 도메인으로 정정했다. Preview에는 Production DB 값을 등록하지 않았다. Production 환경으로 빌드한 후보 `dpl_Bg4FRZ8sTSjM8zvCjqBNUoVS2bRH` (`https://edu-saas-69lw97ppp-jaejuns-projects-c3b2a178.vercel.app`)에서 로그인 화면 렌더링, 클라이언트 입력 검증, 보호 경로 리다이렉트, 보안 헤더, 브라우저 콘솔과 Function 오류 로그를 확인한 뒤 `https://edu-saas-gamma.vercel.app`으로 승격했다.
 
 | 변수 | Preview | Production |
 | --- | --- | --- |
@@ -55,8 +55,7 @@ npx vercel@58.9.1 link --scope jaejuns-projects-c3b2a178 --project edu-saas --ye
 | `SUPABASE_PROJECT_REF` | Preview 프로젝트 ref | Production 프로젝트 ref |
 | `NEXT_PUBLIC_SUPABASE_URL` | Preview URL | Production URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Preview key | Production key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Preview key, 필요한 서버 작업에만 사용 | Production key, 필요한 서버 작업에만 사용 |
-| `NEXT_PUBLIC_SITE_URL` | 등록하지 않음. Vercel Preview URL 사용 | `https://edu-saas-phi.vercel.app` 또는 운영 도메인 |
+| `NEXT_PUBLIC_SITE_URL` | 등록하지 않음. Vercel Preview URL 사용 | `https://edu-saas-gamma.vercel.app` 또는 운영 도메인 |
 | `OPENAI_MODEL` | `gpt-5-mini` | `gpt-5-mini` |
 | `OPENAI_LIVE_DATA_ENABLED` | 개인정보 검토 전 `false` | 개인정보 검토 전 `false` |
 | `OPENAI_API_KEY` | 필요할 때 별도 Preview key | 필요할 때 별도 Production key |
@@ -95,7 +94,7 @@ Production에서는 `db reset --linked`와 `--include-seed`를 사용하지 않�
 
 Supabase Auth 설정에는 다음 Redirect URL을 등록한다.
 
-- Production: `https://edu-saas-phi.vercel.app/auth/confirm`
+- Production: `https://edu-saas-gamma.vercel.app/auth/confirm`
 - Preview: `https://*-jaejuns-projects-c3b2a178.vercel.app/**`
 - Local: `http://localhost:3000/auth/confirm`
 - Local E2E: `http://localhost:3100/auth/confirm`

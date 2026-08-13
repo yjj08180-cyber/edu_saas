@@ -173,6 +173,60 @@ export type Database = {
           },
         ]
       }
+      class_subjects: {
+        Row: {
+          active: boolean
+          class_id: string
+          created_at: string
+          created_by: string
+          display_order: number
+          id: string
+          name: string
+          semester: number
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          active?: boolean
+          class_id: string
+          created_at?: string
+          created_by?: string
+          display_order?: number
+          id?: string
+          name: string
+          semester: number
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          active?: boolean
+          class_id?: string
+          created_at?: string
+          created_by?: string
+          display_order?: number
+          id?: string
+          name?: string
+          semester?: number
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_subjects_class_same_workspace_fk"
+            columns: ["workspace_id", "class_id"]
+            isOneToOne: false
+            referencedRelation: "classes"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "class_subjects_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       classes: {
         Row: {
           academic_year_id: string
@@ -535,6 +589,173 @@ export type Database = {
           },
           {
             foreignKeyName: "roster_imports_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_record_block_evidence: {
+        Row: {
+          block_id: string
+          created_at: string
+          record_id: string
+          workspace_id: string
+        }
+        Insert: {
+          block_id: string
+          created_at?: string
+          record_id: string
+          workspace_id: string
+        }
+        Update: {
+          block_id?: string
+          created_at?: string
+          record_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_record_block_evidence_block_same_workspace_fk"
+            columns: ["workspace_id", "block_id"]
+            isOneToOne: false
+            referencedRelation: "student_record_draft_blocks"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "student_record_block_evidence_record_same_workspace_fk"
+            columns: ["workspace_id", "record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "student_record_block_evidence_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_record_draft_blocks: {
+        Row: {
+          created_at: string
+          draft_id: string
+          id: string
+          origin: string
+          position: number
+          tag_name: string | null
+          text: string
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          draft_id: string
+          id?: string
+          origin: string
+          position: number
+          tag_name?: string | null
+          text: string
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          draft_id?: string
+          id?: string
+          origin?: string
+          position?: number
+          tag_name?: string | null
+          text?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_record_draft_blocks_draft_same_workspace_fk"
+            columns: ["workspace_id", "draft_id"]
+            isOneToOne: false
+            referencedRelation: "student_record_drafts"
+            referencedColumns: ["workspace_id", "id"]
+          },
+          {
+            foreignKeyName: "student_record_draft_blocks_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_record_drafts: {
+        Row: {
+          achievement_standard: string
+          class_id: string
+          class_subject_id: string
+          confirmed_at: string | null
+          confirmed_by: string | null
+          created_at: string
+          created_by: string
+          enrollment_id: string
+          id: string
+          observation: string
+          status: string
+          teacher_request: string
+          updated_at: string
+          version: number
+          workspace_id: string
+        }
+        Insert: {
+          achievement_standard?: string
+          class_id: string
+          class_subject_id: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string
+          enrollment_id: string
+          id?: string
+          observation?: string
+          status?: string
+          teacher_request?: string
+          updated_at?: string
+          version?: number
+          workspace_id: string
+        }
+        Update: {
+          achievement_standard?: string
+          class_id?: string
+          class_subject_id?: string
+          confirmed_at?: string | null
+          confirmed_by?: string | null
+          created_at?: string
+          created_by?: string
+          enrollment_id?: string
+          id?: string
+          observation?: string
+          status?: string
+          teacher_request?: string
+          updated_at?: string
+          version?: number
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_record_drafts_enrollment_same_class_fk"
+            columns: ["workspace_id", "class_id", "enrollment_id"]
+            isOneToOne: false
+            referencedRelation: "enrollments"
+            referencedColumns: ["workspace_id", "class_id", "id"]
+          },
+          {
+            foreignKeyName: "student_record_drafts_subject_same_class_fk"
+            columns: ["workspace_id", "class_id", "class_subject_id"]
+            isOneToOne: false
+            referencedRelation: "class_subjects"
+            referencedColumns: ["workspace_id", "class_id", "id"]
+          },
+          {
+            foreignKeyName: "student_record_drafts_workspace_id_fkey"
             columns: ["workspace_id"]
             isOneToOne: false
             referencedRelation: "workspaces"
@@ -998,6 +1219,15 @@ export type Database = {
         }
         Returns: Json
       }
+      create_class_subject: {
+        Args: {
+          p_class_id: string
+          p_name: string
+          p_semester: number
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
       create_task_with_targets: {
         Args: {
           p_category: string
@@ -1023,6 +1253,25 @@ export type Database = {
         Returns: Json
       }
       load_app_data: { Args: { p_workspace_id: string }; Returns: Json }
+      load_record_page: {
+        Args: {
+          p_before_created_at?: string
+          p_before_id?: string
+          p_class_id: string
+          p_limit?: number
+          p_student_id?: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      load_student_record_export: {
+        Args: { p_class_subject_id: string; p_workspace_id: string }
+        Returns: Json
+      }
+      load_student_record_workspace: {
+        Args: { p_class_id: string; p_semester: number; p_workspace_id: string }
+        Returns: Json
+      }
       postpone_task: {
         Args: { p_task_id: string; p_workspace_id: string }
         Returns: Json
@@ -1038,6 +1287,21 @@ export type Database = {
           p_tags: string[]
           p_task: Json
           p_text: string
+          p_workspace_id: string
+        }
+        Returns: Json
+      }
+      save_student_record_draft: {
+        Args: {
+          p_achievement_standard: string
+          p_blocks: Json
+          p_class_id: string
+          p_class_subject_id: string
+          p_enrollment_id: string
+          p_expected_version: number
+          p_observation: string
+          p_status: string
+          p_teacher_request: string
           p_workspace_id: string
         }
         Returns: Json

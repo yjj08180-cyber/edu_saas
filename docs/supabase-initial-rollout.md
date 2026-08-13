@@ -34,10 +34,9 @@ npx --yes supabase@2.113.0 migration list --linked
 npx --yes supabase@2.113.0 db push --dry-run
 ```
 
-새 빈 환경에서는 예상 변경이 아래 두 파일뿐일 때 최초 적용합니다.
-
-- `202608100001_initial.sql`: 담임수첩 도메인 스키마
-- `202608110001_enable_pgtap.sql`: DB 테스트용 pgTAP 확장
+새 빈 환경에서는 `supabase/migrations/`의 시간순 파일이 모두 적용 대상으로
+표시되는지 확인합니다. 초기 스키마와 pgTAP 확장 이후의 파일은 모두
+forward-only 변경이므로 일부만 골라 적용하지 않습니다.
 
 ```bash
 npx --yes supabase@2.113.0 db push
@@ -78,17 +77,28 @@ npx --yes supabase@2.113.0 db push
 
 `gwanje`와 `Compy_Consulting_SaaS`는 담임수첩과 별도 서비스입니다. 이 저장소에서 두 프로젝트를 link하거나 migration을 적용하지 않습니다.
 
-2026-08-12 담임수첩 Production 대상 `igojywrlvbxqgqckgqgz` (`edu_work`, Seoul `ap-northeast-2`)에 다음 migration을 적용했습니다.
+2026-08-13 담임수첩 Production 대상 `igojywrlvbxqgqckgqgz` (`edu_work`, Seoul `ap-northeast-2`)에는 다음 migration까지 적용돼 있습니다.
 
 | 원격 migration | 상태 |
 | --- | --- |
 | `202608100001_initial.sql` | 적용 완료·동결 |
 | `202608110001_enable_pgtap.sql` | 적용 완료 |
+| `202608120001_guard_record_analysis_completion.sql` | 적용 완료 |
+| `202608120002_paginate_records.sql` | 적용 완료 |
+| `202608130001_guard_record_analysis_failure.sql` | 적용 완료 |
+| `202608130002_record_review_summary.sql` | 적용 완료 |
+| `202608130003_student_record_drafts.sql` | 적용 완료 |
 
-최종 `db push --dry-run` 결과는 `Remote database is up to date`이며, 로컬 fresh reset과 pgTAP 42개가 통과했습니다. 동일한 42개 테스트를 원격 관리자 SQL 세션에서도 `finish(true)`와 `rollback`으로 검증했습니다. Staged Production에서 실계정 가입·매직링크 로그인·세션 유지까지 확인했고, 원격에는 해당 사용자와 자동 생성된 profile/workspace/membership/preferences가 각각 1개씩 존재합니다.
+2026-08-13 앱 배포 전에 `202608120002`부터 `202608130003`까지 네 migration을
+`db push`로 적용했습니다. 적용 후 `migration list --linked`에서 로컬과 원격의 일곱
+버전이 일치하고 `db push --dry-run`이 원격 최신 상태임을 확인했습니다. 이후 배포도
+DB를 앱보다 먼저 적용합니다. 로컬 pgTAP 개수는 계속 늘어나므로 고정 숫자를 문서에
+복사하지 않고 명령의 최종 PASS 결과를 릴리스 증적으로 남깁니다.
 
-Supabase Auth Site URL은 `https://edu-saas-phi.vercel.app`이며, 운영·Vercel Preview·로컬 3000·E2E 3100 콜백을 허용했습니다. 최초 적용에 사용한 임시 access token은 작업 직후 삭제했습니다. 저장소의 Supabase project link만 유지하며 계정 access token은 저장하지 않습니다.
+같은 날 `202608120001_guard_record_analysis_completion.sql`을 Production 관리자 SQL 세션에서 단일 트랜잭션으로 적용하고 migration history에도 기록했습니다. 원격 함수 정의의 상태 가드와 행 잠금을 확인했으며, 교사 확정 뒤 늦게 도착한 분석 결과가 레코드와 승인된 제안을 되돌리지 않는 회귀 테스트를 포함한 관련 pgTAP 36개를 `finish(true)`와 `rollback`으로 검증했습니다. 테스트용 사용자가 남지 않은 것도 확인했습니다.
 
-로컬 앱의 gitignored `.env.local`과 Vercel Production에는 `igojywrlvbxqgqckgqgz`의 project ref, URL, publishable key가 설정돼 있습니다. `SUPABASE_SERVICE_ROLE_KEY`는 앱 실행에 필요하지 않아 저장하지 않았습니다. Preview에는 Production DB 자격 증명을 넣지 않았습니다.
+Supabase Auth Site URL은 `https://edu-saas-gamma.vercel.app`이며, 운영·Vercel Preview·로컬 3000·E2E 3100 콜백을 허용했습니다. 기존 `https://edu-saas-phi.vercel.app/auth/confirm`은 이전 배포 링크의 복구 기간에만 사용할 레거시 허용 항목으로 남겨 두었습니다. 최초 적용에 사용한 임시 access token은 작업 직후 삭제했습니다. 저장소의 Supabase project link만 유지하며 계정 access token은 저장하지 않습니다.
+
+로컬 앱의 gitignored `.env.local`과 Vercel Production에는 `igojywrlvbxqgqckgqgz`의 project ref, URL, publishable key가 설정돼 있습니다. 앱은 service-role 키를 사용하지 않습니다. Preview에는 Production DB 자격 증명을 넣지 않았습니다.
 
 기존 Tokyo 프로젝트 `qirkswpktdrwtyqvgjzy`는 현재 앱 대상에서 제외했습니다. rollback 관찰 기간 동안 보존하며 별도 승인 없이 삭제하거나 다시 연결하지 않습니다.

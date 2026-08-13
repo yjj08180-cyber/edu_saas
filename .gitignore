@@ -4,9 +4,12 @@ out
 coverage
 playwright-report
 test-results
+tmp/
+output/
 .env*
 !.env.example
 *.tsbuildinfo
+next-env.d.ts
 .DS_Store
 .vercel
 supabase/.branches/

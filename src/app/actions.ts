@@ -1,6 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth";
 import { nowSeoulIso } from "@/lib/domain/date";
@@ -13,6 +12,7 @@ import {
 } from "@/lib/domain/payloads";
 import { analyzeRecord } from "@/lib/openai/analyze";
 import { hasSupabaseConfig } from "@/lib/env";
+import { createDemoStudents } from "@/lib/mock-data";
 import { createClient } from "@/lib/supabase/server";
 import {
   RECORD_CATEGORIES,
@@ -43,16 +43,6 @@ const quickSchema = z.object({
   text: z.string().trim().min(1).max(500),
   source: z.enum(RECORD_SOURCES),
   contextStudentId: z.string().optional(),
-  students: z.array(z.object({
-    id: z.string(),
-    enrollmentId: z.string(),
-    number: z.number().int().positive(),
-    name: z.string(),
-    grade: z.number(),
-    className: z.string(),
-    tags: z.array(z.string()),
-    active: z.boolean(),
-  })).max(60),
   idempotencyKey: z.string().uuid(),
 });
 
@@ -119,11 +109,16 @@ const rosterSchema = z.object({
   idempotencyKey: z.string().uuid(),
 });
 
+class UserFacingError extends Error {}
+
 async function workspaceForUser(requireActiveClass = false) {
   const user = await getCurrentUser();
-  if (!user) throw new Error("로그인이 필요합니다.");
+  if (!user) throw new UserFacingError("로그인이 필요합니다.");
   if (!hasSupabaseConfig()) {
-    return { user, workspaceId: "demo-workspace", classId: "demo-class", supabase: null };
+    if (user.demo) {
+      return { user, workspaceId: "demo-workspace", classId: "demo-class", supabase: null };
+    }
+    throw new UserFacingError("서버 데이터베이스 설정을 확인하세요.");
   }
 
   const supabase = await createClient();
@@ -134,23 +129,23 @@ async function workspaceForUser(requireActiveClass = false) {
     .limit(1)
     .maybeSingle();
   if (membershipError || !membership) {
-    throw new Error(membershipError?.message ?? "워크스페이스를 찾을 수 없습니다.");
+    throw new UserFacingError("워크스페이스를 찾을 수 없습니다.");
   }
 
   const { data: preferences, error: preferencesError } = await supabase
     .from("workspace_preferences")
     .select("active_class_id")
     .eq("workspace_id", membership.workspace_id)
-    .single();
-  if (preferencesError) throw new Error(preferencesError.message);
-  if (requireActiveClass && !preferences.active_class_id) {
-    throw new Error("먼저 설정에서 담임반 명렬을 등록하세요.");
+    .maybeSingle();
+  if (preferencesError) throw new UserFacingError("워크스페이스 설정을 확인하지 못했습니다.");
+  if (requireActiveClass && !preferences?.active_class_id) {
+    throw new UserFacingError("먼저 설정에서 담임반 명렬을 등록하세요.");
   }
 
   return {
     user,
     workspaceId: membership.workspace_id,
-    classId: preferences.active_class_id,
+    classId: preferences?.active_class_id ?? null,
     supabase,
   };
 }
@@ -178,12 +173,25 @@ function mutationTask(input: {
   };
 }
 
-function refreshAppData() {
-  revalidatePath("/", "layout");
-}
-
+/**
+ * 여기에는 `revalidatePath`가 없다 — 의도적이다.
+ *
+ * 모든 mutation은 방금 쓴 행을 payload로 되돌려 주고, 클라이언트는
+ * `upsertRecord` / `upsertTask` / `applyRecordMutation` / `mergeRoster`로 그 값을
+ * 그대로 반영한다. `AppDataProvider`는 `useState(initialData)`라서 레이아웃이 다시
+ * 렌더돼도 새 `initialData`를 받지 않는다.
+ *
+ * 따라서 `revalidatePath("/", "layout")`는 mutation마다 `load_app_data`(학생·기록·
+ * 업무 전체와 레코드당 상관 서브쿼리 4개)를 다시 실행시킨 뒤 그 결과를 통째로
+ * 버리는 일만 했다. 체크박스 하나에 학기치 기록 전체를 왕복시키는 비용이라
+ * 학기 말 부하에서 가장 먼저 문제가 된다.
+ *
+ * 낙관적 반영과 서버 재조회 중 하나만 골라야 하며, 이 코드베이스는 전자를 이미
+ * 정확하게 구현해 두었다. 전체 새로고침은 레이아웃이 `force-dynamic`이라
+ * 그때마다 최신 데이터를 받는다.
+ */
 function errorMessage(error: unknown, fallback: string) {
-  return error instanceof Error ? error.message : fallback;
+  return error instanceof UserFacingError ? error.message : fallback;
 }
 
 export async function startQuickAnalysis(
@@ -201,7 +209,7 @@ export async function startQuickAnalysis(
 
   const now = nowSeoulIso();
   const recordId = crypto.randomUUID();
-  let students = parsed.data.students as Student[];
+  let students: Student[] = [];
   let savedRecord: RecordEntry = {
     id: recordId,
     classId: context.classId!,
@@ -217,40 +225,49 @@ export async function startQuickAnalysis(
   };
 
   if (context.supabase) {
-    const { data, error } = await context.supabase.rpc("begin_quick_record", {
-      p_workspace_id: context.workspaceId,
-      p_class_id: context.classId!,
-      p_record_id: recordId,
-      p_text: parsed.data.text,
-      p_source: parsed.data.source,
-      p_idempotency_key: parsed.data.idempotencyKey,
-    });
-    if (error) return { ok: false, error: error.message };
-    savedRecord = recordPayloadSchema.parse(data);
+    let recordPersisted = false;
+    try {
+      const { data, error } = await context.supabase.rpc("begin_quick_record", {
+        p_workspace_id: context.workspaceId,
+        p_class_id: context.classId!,
+        p_record_id: recordId,
+        p_text: parsed.data.text,
+        p_source: parsed.data.source,
+        p_idempotency_key: parsed.data.idempotencyKey,
+      });
+      if (error) throw error;
+      savedRecord = recordPayloadSchema.parse(data);
+      recordPersisted = true;
 
-    const { data: studentPayload, error: loadError } = await context.supabase.rpc("load_active_students", {
-      p_workspace_id: context.workspaceId,
-      p_class_id: context.classId!,
-    });
-    if (loadError) {
+      const { data: studentPayload, error: loadError } = await context.supabase.rpc("load_active_students", {
+        p_workspace_id: context.workspaceId,
+        p_class_id: context.classId!,
+      });
+      if (loadError) throw loadError;
+      students = z.array(studentPayloadSchema).parse(studentPayload);
+    } catch {
+      if (!recordPersisted) {
+        return { ok: false, error: "원문 기록을 저장하지 못했습니다. 잠시 후 다시 시도하세요." };
+      }
       const { data: failedData, error: failError } = await context.supabase.rpc("fail_record_analysis", {
         p_workspace_id: context.workspaceId,
         p_record_id: savedRecord.id,
       });
-      if (failError) {
-        return {
-          ok: false,
-          data: { record: savedRecord },
-          error: `명렬 조회와 실패 상태 갱신에 실패했습니다: ${failError.message}`,
-        };
+      let failedRecord = savedRecord;
+      if (!failError && failedData) {
+        const parsedFailedRecord = recordPayloadSchema.safeParse(failedData);
+        if (parsedFailedRecord.success) failedRecord = parsedFailedRecord.data;
       }
       return {
         ok: false,
-        data: failedData ? { record: recordPayloadSchema.parse(failedData) } : { record: savedRecord },
-        error: "명렬을 확인하지 못했습니다. 원문 기록은 안전하게 저장되었습니다.",
+        data: { record: failedRecord },
+        error: failError
+          ? "명렬을 확인하지 못했습니다. 원문은 저장됐지만 상태 갱신을 확인하지 못했습니다."
+          : "명렬을 확인하지 못했습니다. 원문 기록은 안전하게 저장되었습니다.",
       };
     }
-    students = z.array(studentPayloadSchema).parse(studentPayload);
+  } else {
+    students = createDemoStudents();
   }
 
   try {
@@ -291,8 +308,17 @@ export async function startQuickAnalysis(
     });
     if (error) throw error;
     const record = recordPayloadSchema.parse(data);
-    refreshAppData();
-    return { ok: true, data: { record, suggestion: record.suggestion ?? suggestion } };
+    const canonicalSuggestion = record.reviewStatus === "확인 필요"
+      ? record.suggestion ?? suggestion
+      : undefined;
+    return {
+      ok: true,
+      data: {
+        record,
+        suggestion: canonicalSuggestion,
+        analysisDiscarded: !canonicalSuggestion,
+      },
+    };
   } catch {
     if (!context.supabase) {
       return {
@@ -306,17 +332,17 @@ export async function startQuickAnalysis(
       p_workspace_id: context.workspaceId,
       p_record_id: savedRecord.id,
     });
-    refreshAppData();
     if (failError) {
       return {
         ok: false,
         data: { record: savedRecord },
-        error: `AI 분석과 실패 상태 갱신에 실패했습니다: ${failError.message}`,
+        error: "AI 분석에 실패했고 저장 상태를 확인하지 못했습니다. 원문 기록은 보존돼 있습니다.",
       };
     }
+    const failedRecord = data ? recordPayloadSchema.safeParse(data) : null;
     return {
       ok: false,
-      data: { record: data ? recordPayloadSchema.parse(data) : savedRecord },
+      data: { record: failedRecord?.success ? failedRecord.data : savedRecord },
       error: "AI 분석에 실패했습니다. 기록은 안전하게 저장되었습니다.",
     };
   }
@@ -363,7 +389,6 @@ export async function saveUnclassifiedRecord(
       p_idempotency_key: parsed.data.idempotencyKey,
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data: recordPayloadSchema.parse(data) };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "기록 저장에 실패했습니다.") };
@@ -420,7 +445,6 @@ export async function confirmSuggestion(
       },
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data: recordMutationPayloadSchema.parse(data) };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "확정 저장에 실패했습니다.") };
@@ -470,7 +494,6 @@ export async function saveDetailedRecord(
       p_idempotency_key: parsed.data.idempotencyKey,
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data: recordMutationPayloadSchema.parse(data) };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "상세 기록 저장에 실패했습니다.") };
@@ -526,7 +549,6 @@ export async function createTask(
       p_idempotency_key: parsed.data.idempotencyKey,
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data: taskPayloadSchema.parse(data) };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "업무 생성에 실패했습니다.") };
@@ -545,7 +567,6 @@ export async function transitionTask(taskId: string, status: string): Promise<Ac
       p_status: parsed.data.status,
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data: taskPayloadSchema.parse(data) };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "상태 변경에 실패했습니다.") };
@@ -563,7 +584,6 @@ export async function postponeTask(taskId: string): Promise<ActionResult<TaskIte
       p_task_id: z.string().uuid().parse(parsed.data),
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data: taskPayloadSchema.parse(data) };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "업무 연기에 실패했습니다.") };
@@ -591,7 +611,6 @@ export async function setTaskCheckItem(
       p_done: parsed.data.done,
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data: taskPayloadSchema.parse(data) };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "체크 항목 저장에 실패했습니다.") };
@@ -655,7 +674,6 @@ export async function commitRoster(
     });
     if (error) throw error;
     const payload = rosterCommitPayloadSchema.parse(data);
-    refreshAppData();
     return {
       ok: true,
       data: {
@@ -670,6 +688,28 @@ export async function commitRoster(
   }
 }
 
+/**
+ * 세션 종료.
+ *
+ * 교무실 공용 PC를 전제한 제품이므로 자리를 뜨기 전에 세션을 끊을 수단이 있어야
+ * 한다. 성공을 알리기만 하고 리다이렉트는 호출부가 전체 페이지 이동으로 처리한다
+ * — 소프트 내비게이션은 `AppDataProvider`가 메모리에 들고 있는 학생 명렬과 기록을
+ * 그대로 남기기 때문이다.
+ *
+ * 데모 모드에는 끊을 세션이 없다. 성공으로 두고 로그인 화면으로 보낸다.
+ */
+export async function signOut(): Promise<ActionResult> {
+  if (!hasSupabaseConfig()) return { ok: true, demo: true };
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: errorMessage(error, "로그아웃에 실패했습니다.") };
+  }
+}
+
 export async function setPseudonymMode(enabled: boolean): Promise<ActionResult<boolean>> {
   try {
     const context = await workspaceForUser();
@@ -679,7 +719,6 @@ export async function setPseudonymMode(enabled: boolean): Promise<ActionResult<b
       p_enabled: enabled,
     });
     if (error) throw error;
-    refreshAppData();
     return { ok: true, data };
   } catch (error) {
     return { ok: false, error: errorMessage(error, "설정 저장에 실패했습니다.") };

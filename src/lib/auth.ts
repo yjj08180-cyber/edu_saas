@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { hasSupabaseConfig } from "@/lib/env";
+import { hasSupabaseConfig, isDemoModeAllowed } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 export interface CurrentUser {
@@ -11,7 +11,9 @@ export interface CurrentUser {
 
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!hasSupabaseConfig()) {
-    return { id: "demo-user", email: "jihyun.kim@school.kr", name: "김지현", demo: true };
+    return isDemoModeAllowed()
+      ? { id: "demo-user", email: "jihyun.kim@school.kr", name: "김지현", demo: true }
+      : null;
   }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();

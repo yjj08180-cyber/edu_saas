@@ -9,11 +9,13 @@ import type {
   Student,
   TaskItem,
 } from "@/lib/domain/types";
+import { needsTeacherReview } from "@/lib/domain/review";
 
 interface AppDataContextValue extends AppData {
   displayName: (student: Student) => string;
   setPseudonymMode: (value: boolean) => void;
   mergeRoster: (result: RosterCommitResult) => void;
+  mergeRecords: (records: RecordEntry[]) => void;
   upsertRecord: (record: RecordEntry) => void;
   upsertTask: (task: TaskItem) => void;
   applyRecordMutation: (mutation: RecordMutation) => void;
@@ -25,6 +27,25 @@ function upsertById<T extends { id: string }>(items: T[], item: T, prepend = fal
   const exists = items.some((current) => current.id === item.id);
   if (exists) return items.map((current) => current.id === item.id ? item : current);
   return prepend ? [item, ...items] : [...items, item];
+}
+
+function withRecord(current: AppData, record: RecordEntry): AppData {
+  const previous = current.reviewRecords.find((item) => item.id === record.id)
+    ?? current.records.find((item) => item.id === record.id);
+  const wasReview = previous ? needsTeacherReview(previous) : false;
+  const isReview = needsTeacherReview(record);
+  const reviewRecords = isReview
+    ? upsertById(current.reviewRecords, record, true)
+      .toSorted((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+      .slice(0, 20)
+    : current.reviewRecords.filter((item) => item.id !== record.id);
+
+  return {
+    ...current,
+    records: upsertById(current.records, record, true),
+    reviewRecords,
+    reviewCount: Math.max(0, current.reviewCount + Number(isReview) - Number(wasReview)),
+  };
 }
 
 export function AppDataProvider({ initialData, children }: { initialData: AppData; children: React.ReactNode }) {
@@ -58,15 +79,24 @@ export function AppDataProvider({ initialData, children }: { initialData: AppDat
           },
           students,
           records: sameClass ? current.records : [],
+          recordsHasMore: sameClass ? current.recordsHasMore : false,
+          reviewRecords: sameClass ? current.reviewRecords : [],
+          reviewCount: sameClass ? current.reviewCount : 0,
           tasks: sameClass ? current.tasks : current.tasks.filter((task) => task.scope === "부서"),
         };
       });
     },
-    upsertRecord: (record) => {
+    mergeRecords: (records) => {
       setData((current) => ({
         ...current,
-        records: upsertById(current.records, record, true),
+        records: records.reduce(
+          (items, record) => upsertById(items, record),
+          current.records,
+        ).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)),
       }));
+    },
+    upsertRecord: (record) => {
+      setData((current) => withRecord(current, record));
     },
     upsertTask: (task) => {
       setData((current) => ({
@@ -75,11 +105,13 @@ export function AppDataProvider({ initialData, children }: { initialData: AppDat
       }));
     },
     applyRecordMutation: (mutation) => {
-      setData((current) => ({
-        ...current,
-        records: upsertById(current.records, mutation.record, true),
-        tasks: mutation.task ? upsertById(current.tasks, mutation.task) : current.tasks,
-      }));
+      setData((current) => {
+        const next = withRecord(current, mutation.record);
+        return {
+          ...next,
+          tasks: mutation.task ? upsertById(next.tasks, mutation.task) : next.tasks,
+        };
+      });
     },
   }), [data]);
 

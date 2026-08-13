@@ -78,11 +78,76 @@ export const recordMutationPayloadSchema = z.object({
   task: taskPayloadSchema.nullable().transform((value) => value ?? undefined),
 });
 
+export const recordPagePayloadSchema = z.object({
+  records: z.array(recordPayloadSchema),
+  hasMore: z.boolean(),
+  nextCursor: z.object({
+    createdAt: z.string(),
+    id: z.string().uuid(),
+  }).nullable().transform((value) => value ?? undefined),
+});
+
 export const rosterCommitPayloadSchema = z.object({
   imported: z.number().int().nonnegative(),
   classId: z.string().uuid(),
   students: z.array(studentPayloadSchema),
 });
+
+export const classSubjectPayloadSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1).max(40),
+  semester: z.union([z.literal(1), z.literal(2)]),
+  displayOrder: z.number().int().nonnegative(),
+  active: z.boolean(),
+});
+
+export const draftEnrollmentPayloadSchema = z.object({
+  id: z.string().min(1),
+  enrollmentId: z.string().min(1),
+  number: z.number().int().positive(),
+  name: z.string().min(1).max(30),
+  grade: z.number().int().min(1).max(6),
+  className: z.string().min(1).max(20),
+  status: z.enum(["active", "inactive", "transferred"]),
+});
+
+export const studentRecordDraftBlockPayloadSchema = z.object({
+  id: z.string().min(1),
+  text: z.string().min(1).max(1500),
+  origin: z.enum(["template", "manual"]),
+  tagName: z.string().min(1).max(24),
+  evidenceRecordIds: z.array(z.string().min(1)).min(1),
+});
+
+export const studentRecordDraftPayloadSchema = z.object({
+  id: z.string().min(1),
+  classSubjectId: z.string().min(1),
+  enrollmentId: z.string().min(1),
+  observation: z.string().max(2000),
+  achievementStandard: z.string().max(1000),
+  teacherRequest: z.string().max(1000),
+  status: z.enum(["draft", "confirmed"]),
+  version: z.number().int().positive(),
+  confirmedAt: nullableString,
+  updatedAt: z.string().optional(),
+  blocks: z.array(studentRecordDraftBlockPayloadSchema).max(20),
+});
+
+export const studentRecordWorkspacePayloadSchema = z.object({
+  semester: z.union([z.literal(1), z.literal(2)]),
+  subjects: z.array(classSubjectPayloadSchema),
+  enrollments: z.array(draftEnrollmentPayloadSchema),
+  drafts: z.array(studentRecordDraftPayloadSchema),
+  evidenceRecords: z.array(recordPayloadSchema),
+});
+
+export const studentRecordExportRowsPayloadSchema = z.array(z.object({
+  number: z.number().int().positive(),
+  name: z.string().min(1).max(30),
+  subject: z.string().min(1).max(40),
+  content: z.string().min(1),
+  byteCount: z.number().int().nonnegative().max(1500),
+}));
 
 export const appDataPayloadSchema = z.object({
   activeClassId: z.string().uuid().nullable(),
@@ -92,5 +157,8 @@ export const appDataPayloadSchema = z.object({
   pseudonymMode: z.boolean(),
   students: z.array(studentPayloadSchema),
   records: z.array(recordPayloadSchema),
+  recordsHasMore: z.boolean().default(false),
+  reviewRecords: z.array(recordPayloadSchema).default([]),
+  reviewCount: z.number().int().nonnegative().default(0),
   tasks: z.array(taskPayloadSchema),
 });

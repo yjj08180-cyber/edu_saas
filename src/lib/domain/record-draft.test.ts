@@ -59,4 +59,8 @@ describe("koreanByteLength", () => {
   it("빈 문자열은 0", () => {
     expect(koreanByteLength("")).toBe(0);
   });
+
+  it("서로게이트 쌍도 실제 UTF-8 바이트로 센다", () => {
+    expect(koreanByteLength("😀")).toBe(4);
+  });
 });
