@@ -194,6 +194,11 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof UserFacingError ? error.message : fallback;
 }
 
+function databaseErrorCode(error: unknown): string | undefined {
+  if (!error || typeof error !== "object" || !("code" in error)) return undefined;
+  return typeof error.code === "string" ? error.code : undefined;
+}
+
 export async function startQuickAnalysis(
   input: z.infer<typeof quickSchema>,
 ): Promise<ActionResult<QuickAnalysisResult>> {
@@ -621,11 +626,17 @@ export async function commitRoster(
   input: { rows: RosterRow[]; idempotencyKey: string },
 ): Promise<ActionResult<RosterCommitResult>> {
   const parsed = rosterSchema.safeParse(input);
-  if (!parsed.success || parsed.data.rows.some((row) => !row.excluded && row.conflict)) {
+  if (!parsed.success) {
+    return { ok: false, error: "학급 정보와 학생 정보를 확인하세요." };
+  }
+  if (parsed.data.rows.some((row) => !row.excluded && row.conflict)) {
     return { ok: false, error: "해결되지 않은 충돌이 있습니다." };
   }
   const activeRows = parsed.data.rows.filter((row) => !row.excluded);
   if (!activeRows.length) return { ok: false, error: "등록할 학생이 없습니다." };
+  if (new Set(activeRows.map((row) => row.number)).size !== activeRows.length) {
+    return { ok: false, error: "등록 목록에 중복된 번호가 있습니다." };
+  }
   const first = activeRows[0];
   if (activeRows.some((row) => (
     row.academicYear !== first.academicYear
@@ -684,6 +695,9 @@ export async function commitRoster(
       },
     };
   } catch (error) {
+    if (databaseErrorCode(error) === "23505") {
+      return { ok: false, error: "이미 등록된 번호가 포함되어 있습니다. 목록을 확인하세요." };
+    }
     return { ok: false, error: errorMessage(error, "명렬 등록에 실패했습니다.") };
   }
 }

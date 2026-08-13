@@ -124,6 +124,28 @@ test("오늘 대시보드는 마감·지연을 전폭으로 먼저 놓는다", a
   expect(dueBox!.y).toBeLessThan(otherBox!.y);
 });
 
+test("학생을 대기 목록에 연속 추가한 뒤 한 번에 등록한다", async ({ page }) => {
+  await page.goto("/students");
+  await page.getByRole("button", { name: "학생 추가" }).click();
+
+  await expect(page.getByText("등록 학급")).toBeVisible();
+  await expect(page.getByLabel("추가할 학생 번호")).toHaveValue("31");
+
+  await page.getByLabel("추가할 학생 성명").fill("연속등록가");
+  await page.getByLabel("추가할 학생 성명").press("Enter");
+  await expect(page.getByRole("button", { name: "1명 최종 등록" })).toBeVisible();
+  await expect(page.getByLabel("추가할 학생 번호")).toHaveValue("32");
+
+  await page.getByLabel("추가할 학생 성명").fill("연속등록나");
+  await page.getByRole("button", { name: "목록에 추가" }).click();
+  await page.getByRole("button", { name: "2명 최종 등록" }).click();
+
+  await expect(page.getByRole("status")).toContainText("2명의 학생을 등록했습니다.");
+  await expect(page.getByRole("heading", { name: /3학년 2반.*32명/ })).toBeVisible();
+  await expect(page.getByText("연속등록가")).toBeVisible();
+  await expect(page.getByText("연속등록나")).toBeVisible();
+});
+
 test("사이드바 전환 지점이 860px 하나로 통일되어 있다", async ({ page }) => {
   const sidebar = page.locator("aside");
 
