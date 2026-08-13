@@ -1,0 +1,42 @@
+/* ============================================================
+   Meta Design System — Spacing, Radius, Elevation
+   4px base unit; 8px dominant step.
+   ============================================================ */
+
+:root {
+  /* ---- Spacing scale ---- */
+  --space-xxs: 4px;
+  --space-xs: 8px;
+  --space-sm: 10px;
+  --space-md: 12px;
+  --space-base: 16px;
+  --space-lg: 20px;
+  --space-xl: 24px;
+  --space-xxl: 32px;
+  --space-xxxl: 40px;
+  --space-section-sm: 48px;
+  --space-section: 64px;
+  --space-section-lg: 80px;
+  --space-hero: 120px;
+
+  /* ---- Border radius ---- */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 16px;
+  --radius-xxl: 24px;
+  --radius-xxxl: 32px;
+  --radius-feature: 40px;
+  --radius-full: 100px;   /* Pills — buttons, tabs, badges */
+  --radius-circle: 9999px;
+
+  /* ---- Elevation ---- */
+  --shadow-none: none;
+  --shadow-pill-active: rgba(0, 0, 0, 0.2) 1px 1px 0px 0px;
+  --shadow-sticky-panel: rgba(20, 22, 26, 0.3) 0px 1px 4px 0px;
+
+  /* ---- Layout ---- */
+  --container-max: 1280px;
+  --pdp-rail-max: 380px;
+}
