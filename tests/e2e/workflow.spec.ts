@@ -124,6 +124,31 @@ test("오늘 대시보드는 마감·지연을 전폭으로 먼저 놓는다", a
   expect(dueBox!.y).toBeLessThan(otherBox!.y);
 });
 
+test("학생 상세의 기록·미완료 업무·학적 카드는 같은 상단선에서 시작한다", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/students/student-8");
+
+  const recordCard = page.locator('section[aria-label="학생 기록"] > .surface-card');
+  const openTasksCard = page.locator('section[aria-labelledby="student-open-tasks-title"]');
+  const enrollmentCard = page.locator('section[aria-labelledby="student-enrollment-title"]');
+  await expect(recordCard).toBeVisible();
+  await expect(openTasksCard).toBeVisible();
+  await expect(enrollmentCard).toBeVisible();
+
+  const [recordBox, openTasksBox, enrollmentBox] = await Promise.all([
+    recordCard.boundingBox(),
+    openTasksCard.boundingBox(),
+    enrollmentCard.boundingBox(),
+  ]);
+  expect(recordBox && openTasksBox && enrollmentBox).toBeTruthy();
+
+  // 세 카드가 한 행에 놓이고, 상단 경계가 서브픽셀 오차 없이 맞아야 한다.
+  expect(recordBox!.x).toBeLessThan(openTasksBox!.x);
+  expect(openTasksBox!.x).toBeLessThan(enrollmentBox!.x);
+  expect(Math.abs(recordBox!.y - openTasksBox!.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(recordBox!.y - enrollmentBox!.y)).toBeLessThanOrEqual(1);
+});
+
 test("학생을 대기 목록에 연속 추가한 뒤 한 번에 등록한다", async ({ page }) => {
   await page.goto("/students");
   await page.getByRole("button", { name: "학생 추가" }).click();
